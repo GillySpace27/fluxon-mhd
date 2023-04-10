@@ -1,6 +1,8 @@
 *~
 \#*
 .DS_Store
+*.code-workspace
+.gitignore
 
 #test-coverage-related files & dirs
 *.gcov
@@ -13,3 +15,11 @@ sandbox/
 
 #any Inline stuff
 _Inline/
+.vscode/perl-lang/Users/cgilbert/vscode/fluxon-mhd/pdl/Flux/Flux.pm
+.vscode/perl-lang/Users/cgilbert/vscode/fluxon-mhd/pdl/Flux/Concentration/Concentration.pm
+.vscode/perl-lang/Users/cgilbert/vscode/fluxon-mhd/pdl/Flux/Core/Core.pm
+.vscode/perl-lang/Users/cgilbert/vscode/fluxon-mhd/pdl/Flux/Fluxon/Fluxon.pm
+.vscode/perl-lang/Users/cgilbert/vscode/fluxon-mhd/pdl/Flux/Vertex/Vertex.pm
+.vscode/perl-lang/Users/cgilbert/vscode/fluxon-mhd/pdl/Flux/World/World.pm
+pdl/PDL/simple_relaxer_nominal.pdl
+pdl/PDL/simple_relaxer.pdl
