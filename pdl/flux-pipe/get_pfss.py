@@ -10,390 +10,105 @@ datdir = "/Users/cgilbert/vscode/Fluxon-Scripts-Gilly/"
 
 ###############################################################################
 # First, import required modules
-import matplotlib as mpl
-mpl.use("qt5agg")
-import matplotlib.pyplot as plt
+# import matplotlib as mpl
+# mpl.use("qt5agg")
 import os
 import sys
-import astropy.constants as const
-import astropy.units as u
-from astropy.io import fits
-from astropy.coordinates import SkyCoord
-from mpl_toolkits.mplot3d import Axes3D
 import numpy as np
-import sunpy.map
-from scipy import ndimage, misc
-import scipy.interpolate
-import pfsspy
-from pfsspy import coords
-from pfsspy import tracing
-import pickle
-from magnetoget import load_magnetogram_params, read_fits_data
-from time import time
-# Helper Function to Read the Fits Files
+from magnetoget import load_magnetogram_params
 
+# Check for command line arguments
 if len(sys.argv)>1: 
-    # print(int(sys.argv[1])>0)
-    do_pfss = force_plot = force_trace = True if int(sys.argv[1])>0 else False
+    force_plot = force_trace = True if int(sys.argv[1])>0 else False
 else:
-    do_pfss = force_plot = force_trace = False
+    force_plot = force_trace = False
 
-# print(do_pfss, "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+batch = sys.argv[2] if sys.argv[2] else "fluxon"
 
+###############################################################################
 # Load the parameters, basically just which magnetogram is used
 print("\n -->Loading Parameters...")
 (hdr, cr, fname, adapt, doplot, reduce) = load_magnetogram_params(datdir)
 elapsed = 0
 
+
+
 ###############################################################################
-# We can now use SunPy to load the HMI fits file, and extract the magnetic
-# field data. Interpolate the data down to a more reasonable resolution.
-#
-# The mean is subtracted to enforce div(B) = 0 on the solar surface: n.b. it is
-# not obvious this is the correct way to do this, so use the following lines
-# at your own risk!
-
-# brmap = (sunpy.io.fits.read(datdir + fname)) # b radial map
-# brdat = brmap[0].data[2,:,:] # b data itself
-
 # Load the fits file and format the data and header
-print("\n -->Loading and conditioning fits file...")
-
-try:
-    fits_path = fname
-    print(fname)
-    hdulist = read_fits_data(fits_path)
-except FileNotFoundError as e:
-    fits_path = os.path.join(datdir, fname)
-    hdulist = read_fits_data(fits_path)
-
-brdat = hdulist[0].data
-header= hdulist[0].header
-
-brdat = brdat - np.mean(brdat)
-br = sunpy.map.Map(brdat, header)
-
-br.meta['ctype1'] = 'CRLN-CEA'
-br.meta['ctype2'] = 'CRLT-CEA'
-br.meta['naxis'] = 2
-
-br.meta['crlt_obs'] = 0.0
-br.meta['crln_obs'] = 0.0
-br.meta['dsun_obs'] = 1.0
-# br.meta['bunit'] = "Gauss"
-# if "rsun_obs" not in br.meta:
-#     from astropy import units as u
-#     import sunpy.map
-#     from sunpy.data.sample import AIA_171_IMAGE
-#     aiamap = sunpy.map.Map(AIA_171_IMAGE)
-#     # br.meta['rsun_obs'] = (696340 * u.km / aiamap.dsun).to(u.arcsec).value
-#     # Set the solar radius metadata (using a value in arcseconds)
-#     br.meta["rsun_obs"] = ((696340 * u.km))
-
-# br.meta['cdelt1'] = 360 / brdat.shape[1]
-# br.meta['cdelt2'] *= int(reduce)
-# br.meta['cdelt2'] = 360 / (brdat.shape[0] * np.pi)
-
-import copy
-br_safe = copy.copy(br)
-br_safe.data[np.isnan(br_safe.data)]=0 
-
-###############################################################################
-# The PFSS solution is calculated on a regular 3D grid in (phi, s, rho), where
-# rho = ln(r), and r is the standard spherical radial coordinate. We need to
-# define the number of rho grid points, and the source surface radius.
-nrho = 60
-rss = 2.5
-
-###############################################################################
-# From the boundary condition, number of radial grid points, and source
-# surface, we now construct an Input object that stores this information
-print("\n -->Getting Pfss...", end="")
-import os.path as path
-pickle_dir = path.dirname(path.dirname(fits_path))
-pickle_path = path.join(pickle_dir, f"pfss_output_{reduce}.pkl")
-
-load_failure = False
-if not do_pfss:
-    print("Loading from Disk...", end="")
-    # Load the results
-    try:
-        with open(pickle_path, 'rb') as inp:
-            output = pickle.load(inp)
-        print("Success!")
-    except FileNotFoundError as e:
-        print("File not found.")
-        # print(e, file=sys.stderr,)
-        load_failure = True
-        
-
-
+from pfss_funcs import load_and_condition_fits_file
+br_safe, fits_path = load_and_condition_fits_file(fname, datdir)
 
 
 
 ###############################################################################
-# Now calculate the PFSS solution
-if do_pfss or load_failure:
+# Do the PFSS mapping
+from pfss_funcs import load_pfss, compute_pfss, fits_path_to_pickle_path
+pickle_path = fits_path_to_pickle_path(fits_path, reduce)
+output = load_pfss(pickle_path, reduce)
 
-    shp = br_safe.data.shape
-    print(f"\n -->Computing PFSS on {shp} magnetogram...", end="")
-    before = time()
-    input = pfsspy.Input(br_safe, nrho, rss)
-    output = pfsspy.pfss(input)
-    elapsed = time() - before
-    print("Done! Took {:.2f} seconds.".format(elapsed))
+if not output:
+    output, elapsed = compute_pfss(br_safe, pickle_path) #, nrho, rss)
 
 
-    print("\tSaving Pickled Result...")
 
-    # Save the results
-    with open(pickle_path, 'wb') as outp:
-        pickle.dump(output, outp, pickle.HIGHEST_PROTOCOL)
-
-    
-# output.bg
-# output.bc
-# output.bunit
-
-#bc: B on the centres of the cell faces.
-#bg: B as a (weighted) averaged on grid points.
-#bunit: Unit of the input map data.
-# PLOT FLUXON LOCATIONS
 ###############################################################################
-
-
-# CL - DOUBLE CHECK THE LATITUTE DIRECTION HERE, and plot the polarity inversion line.
-fluxon_location = np.genfromtxt(datdir + 'fluxon/cr' + cr + '/floc/floc_cr'+cr+'.dat')
-shp = br_safe.data.shape
-n_lat = shp[0]
-lat_center = n_lat // 2
-f_lon = np.deg2rad(fluxon_location[:,0] * br_safe.meta['cdelt1'])
-f_lat = (fluxon_location[:,1]-lat_center) * br_safe.meta['cdelt2']
-f_sgn = fluxon_location[:,2]
+# Plot the fluxon locations
+from pfss_funcs import plot_fluxon_locations
+f_lon, f_lat, f_sgn= plot_fluxon_locations(br_safe, cr, datdir, fits_path, reduce, force_plot, batch)
 n_flux = len(f_sgn)
 
-the_dir = path.dirname(path.dirname(fits_path))
-fluxon_map_output_path = path.join(the_dir, f'{n_flux}_footprint.png')
-
-top_dir = path.join(datdir,"fluxon/imgs/footpoints")
-fluxon_map_output_path_top = path.join(top_dir, f'cr{cr}_footpoints_{n_flux}.png')
-
-fluxon_map_output_path_blank = path.join(the_dir, f'cr{cr}_footpoints_blank.png')
-fluxon_map_output_path_blank_top = path.join(top_dir, f'cr{cr}_footpoints_blank.png')
 
 
-if not path.exists(top_dir):
-    os.makedirs(top_dir)
-
-print("\n -->Plotting Fluxon Locs...", end="")
-if not path.exists(fluxon_map_output_path) or force_plot or True:
-    # br = sunpy.map.Map(datdir + 'hmi.Synoptic_Mr.polfil/hmi.synoptic_mr_polfil_720s.' + cr + '.Mr_polfil.fits')
-    # fluxon_map_output_path = fits_path.replace('.fits', '_fluxons.png')
-    # fluxon_map_output_path = path.join(path.dirname(path.dirname(fits_path)), path.basename(fits_path).replace('.fits', f'_{n_flux}_fluxons.png'))
-
-    ## Print the Fluxon Map
-    fig, ax = plt.subplots()
-
-    magnet = br_safe.data
-    # find the max and min of the magnetogram plot for use in setting the colormap, 
-    sigma = 2
-    mmean = np.nanmean(magnet)
-    msig = np.nanstd(magnet)
-    
-    mvmin = mmean - sigma*msig
-    mvmax = mmean + sigma*msig
-
-    # Plot the magnetogram
-        # ax.imshow(br_safe.data, cmap='gray', interpolation=None, origin="lower", extent=(0,2*np.pi,-1,1), vmin=mvmin, vmax=mvmax,aspect='auto')
-
-
-    # plt.savefig(fluxon_map_output_path_top, bbox_inches='tight', dpi=4*DPI)
-
-    # ax.imshow(br_safe.data, cmap='gray', interpolation=None, origin="lower", zorder=-10)
-    # ratio = shp[1]/shp[0]
-    # for (x, y, sig) in fluxon_location:
-    #     color = 'red' if sig > 0 else "teal"
-    #     ax.scatter(x, y, c=color, alpha=0.4)
-
-
-
-    magimg = ax.imshow(magnet, cmap='gray', interpolation=None, origin="lower", aspect='auto', vmin=mvmin, vmax=mvmax)
-
-    plt.axis('off')
-    sz0=6 #inches
-    ratio = shp[1]/shp[0]
-    sz1=sz0*ratio #inches
-    shp #pixels
-    DPI = shp[1] / sz1 #pixels/inch
-    fig.set_size_inches((sz1, sz0))
-    plt.tight_layout()
-
-    # plot a blank version of the map
-    plt.savefig(fluxon_map_output_path_blank, bbox_inches='tight', dpi=4*DPI)
-
-    # plot a blank version of the map
-    magimg = ax.imshow(magnet, cmap='gray', interpolation=None, origin="lower", aspect='auto', vmin=mvmin, vmax=mvmax)
-    plt.savefig(fluxon_map_output_path_blank_top, bbox_inches='tight', dpi=4*DPI)
-
-    # scatter the fluxons on top of the map
-    magimg = ax.imshow(magnet, cmap='gray', interpolation=None, origin="lower", aspect='auto', vmin=mvmin, vmax=mvmax)
-
-    x, y, sig = zip(*fluxon_location)
-    colors = ['red' if s > 0 else 'teal' for s in sig]
-    ax.scatter(x, y, c=colors, alpha=0.4)
-
-    # plot the fluxons scattered on top of the map
-    plt.savefig(fluxon_map_output_path, bbox_inches='tight', dpi=4*DPI)
-    plt.savefig(fluxon_map_output_path_top, bbox_inches='tight', dpi=4*DPI)
-    plt.close()
-
-    ## Plot the fluxon map in lat/lon
- 
-    fig, ax = plt.subplots()
-    ax.imshow(br_safe.data, cmap='gray', interpolation=None, origin="lower", extent=(0,2*np.pi,-1,1), vmin=mvmin, vmax=mvmax,aspect='auto')
-    
-    # Plot the fluxons
-    colors = ['red' if s > 0 else 'teal' for s in f_sgn]
-    ax.scatter(f_lon, f_lat, c=colors, alpha=0.4)
-
-    # for (long, lat, sig) in zip(f_lon, f_lat, f_sgn):
-    #     color = 'red' if sig > 0 else "teal"
-    #     ax.scatter(long, lat, color=color)
-    # # rewrite the previous for loop without a loop
-
-
-    # fluxon_map_output_path2 = path.join(path.dirname(path.dirname(fits_path)), path.basename(fits_path).replace('.fits', f'_latlon_{n_flux}_fluxons.png'))
-    fluxon_map_output_path2 = path.join(path.dirname(path.dirname(fits_path)), f'r{reduce}_n{n_flux}_footprints_latlon.png')
-    plt.axis('off')
-    fig.set_size_inches((sz1, sz0))
-    plt.tight_layout()
-    plt.savefig(fluxon_map_output_path2, bbox_inches='tight', dpi=4*DPI)
-    plt.close()
-    # plt.show()
-    print("Success!")
-else:
-    print("Skipped! File Already Exists")
+###############################################################################
+# Trace pfss field lines
+from pfss_funcs import trace_lines
+skip_num = 'x'
+timeout_num = 'x'
+open_path = datdir + f'{batch}/cr' + cr + '/floc/' + 'floc_open_cr'+cr+'.dat'
+closed_path = datdir + f'{batch}/cr' + cr + '/floc/' + 'floc_closed_cr'+cr+'.dat'
 
 print("\n -->Tracing Open and Closed Fluxons...")
 
-# Note that this code was originally developed using an older version of the pfsspy code - improvements look to be able to handle bundles of fieldlines, which would greatly simplify some of the code. Do this.
-
-open_path = datdir + 'fluxon/cr' + cr + '/floc/' + 'floc_open_cr'+cr+'.dat'
-closed_path = datdir + 'fluxon/cr' + cr + '/floc/' + 'floc_closed_cr'+cr+'.dat'
-
-
-from tqdm import tqdm
-import timeout_decorator
-
-
-# Capture an array of starting and endpoints for open fieldlines 2x(r, lat, lon) + sgn of starting point
-fl_open = np.zeros([1,5])
-flnum_open = 0
-
-# Capture an array of starting and endpoints for closed fieldlines 2x(r, lat, lon) + sgn of starting point
-fl_closed = np.zeros([1,5])
-flnum_closed = 0
-
-r0 = 1.01 * const.R_sun
-coord_frame = output.coordinate_frame
-
-@timeout_decorator.timeout(5)
-def trace_each(coords, i, output, fl_open, fl_closed, flnum_open, flnum_closed, tracer):
-    #x0 = np.array(coords.sph2cart(r0, f_lat[i], flon[i]))
-    (this_flon, this_flat) = coords
-    x0 = SkyCoord(this_flon * u.rad, this_flat * u.rad, r0, frame=coord_frame)
-    fl = output.trace(tracer, x0)
-    fl = fl.field_lines[0]
-    if fl.is_open:
-        fl_pol = fl.polarity
-        fl = fl.coords.spherical
-        fl_lats = fl.lat.value
-        fl_lons = fl.lon.value
-        fl_rads = (fl.distance/const.R_sun).value
-        if (fl_pol == -1): (fl_lats, fl_lons, fl_rads) = (fl_lats[::-1], fl_lons[::-1], fl_rads[::-1])
-        fl_lats = np.concatenate((fl_lats, fl_lats[-1]*np.ones(10)),axis=0)
-        fl_lons = np.concatenate((fl_lons, fl_lons[-1]*np.ones(10)),axis=0)
-        fl_rads = np.concatenate((fl_rads, np.linspace(2.5,22,10)),axis=0) 
-        prev_rad = 0.
-        for j in np.arange(0, len(fl_lats)):
-            # Output flnum, polarity, latitude, longitude, radius
-            if np.abs(fl_rads[j] - prev_rad) > 0.1:
-                fl_open = np.append(fl_open, [[flnum_open, f_sgn[i], fl_lats[j], fl_lons[j], fl_rads[j]]], axis=0)
-                prev_rad = fl_rads[j]
-        flnum_open += 1
-    else:
-        fl = fl.coords.spherical
-        fl_rads = (fl.distance/const.R_sun).value
-        max_rad = fl_rads.max()
-        rad_thresh = np.max([((max_rad-1.) / 5.), 0.01])
-        prev_rad = 0.
-        if np.mod(flnum_closed, 2) == 0:
-            for j in np.arange(0, len(fl.lat)):
-                # Output flnum, polarity, latitude, longitude, radius
-                if (np.abs(fl_rads[j] - prev_rad) > rad_thresh) or (fl_rads[j] == max_rad):
-                    fl_closed = np.append(fl_closed, [[flnum_closed, f_sgn[i], fl.lat[j].value, fl.lon[j].value, (fl.distance[j]/const.R_sun).value]], axis=0)
-                    prev_rad = fl_rads[j]
-        flnum_closed += 1
-    return output, fl_open, fl_closed, flnum_open, flnum_closed, tracer
-
-def trace_lines(output, f_lon, f_lat, fl_open, fl_closed, flnum_open, flnum_closed):
-    skip_num = 0
-    timeout_num = 0
-    tracer = tracing.PythonTracer()
-    for i, coords in enumerate(tqdm(zip(f_lon, f_lat), desc="Tracing Field Lines", total=len(f_lat))):
-        try:
-            output, fl_open, fl_closed, flnum_open, flnum_closed, tracer = trace_each(coords, i, output, fl_open, fl_closed, flnum_open, flnum_closed, tracer)
-        except timeout_decorator.TimeoutError as e:
-            # print(f"Timeout Occured in Iteration {i}")
-            timeout_num += 1
-        except ValueError as e:
-            # print(f"Skipping {i}: ",e)
-            # try:
-            #     (lon, lat) = coords
-            #     new_lat = lat if lat>0 else lat
-            #     new_coords = (lon, new_lat)
-            #     fl_open, fl_closed = trace_each(new_coords, i, output, fl_open, fl_closed, flnum_open, flnum_closed)
-            # except ValueError as e:
-            skip_num += 1
-
-    if skip_num > 0 or timeout_num > 0:
-        t_perc = 100*timeout_num/len(f_lon)
-        s_perc = 100*skip_num/len(f_lon)
-        print(f"\n\nSome iterations failed. Timed-out: {timeout_num} ({t_perc:0.2f}%), ValueError: {skip_num} ({s_perc:0.2f}%)\n\n")
-
-    print(f"\n\tOpen Lines: {len(fl_open)}, Closed Lines: {len(fl_closed)}, Failures: {skip_num+timeout_num}")
-        
-    fl_open = fl_open[1:]
-    fl_closed = fl_closed[1:]
-    return fl_open, fl_closed, skip_num, timeout_num
-    
-
-skip_num = 'x'
-timeout_num = 'x'
-
 if not os.path.exists(open_path) or force_trace:
-    fl_open, fl_closed, skip_num, timeout_num = trace_lines(output, f_lon, f_lat, fl_open, fl_closed, flnum_open, flnum_closed)
-
-    # Output is flnum, polarity, latitude, longitude, radius
-
-    # Save these coordinates to file
-    print("\n -->Saving Fluxons...", end="")
-    np.savetxt(open_path, fl_open)
-    np.savetxt(closed_path, fl_closed)
-    print("Success!")
-
-
+    fl_open, fl_closed, skip_num, timeout_num = trace_lines(output, f_lon, f_lat, f_sgn, open_path, closed_path)
 else:
+    fl_open = np.loadtxt(open_path)
+    fl_closed = np.loadtxt(closed_path)
+    print(fl_open.shape, fl_closed.shape)
     print("\tSkipped! floc dat files already exist.")
 
+
+
+###############################################################################
+# Record stats in the output file
+shp = br_safe.data.shape
 pix = shp[0]*shp[1]
-timefile = datdir + 'fluxon/pfss_time.txt'
+timefile = datdir + f'{batch}/pfss_time.txt'
 with open(timefile, 'a+') as f:
     # a good name for the variable
     elap =f"\ncr: {cr}, r: {reduce}, rx: {shp[0]}, ry: {shp[1]}, pf_elp: {elapsed:0>3.3f}, t_kpix: {1000*elapsed/pix:0.3f}"
-    nlines = f"TrOpen: {len(fl_open)}, TrClosed: {len(fl_closed)}, TrFail: {skip_num+timeout_num}, n_pfss: {n_flux}, "
+    nlines = f"TrOpen: {len(fl_open)}, TrClosed: {len(fl_closed)}, TrFail: {skip_num+timeout_num}, "
     f.write(f"{elap}, {nlines}")
     # f.write(")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 # import pandas as pd
 

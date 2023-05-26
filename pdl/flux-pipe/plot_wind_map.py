@@ -21,15 +21,17 @@ parser.add_argument('--cr', type=int, default=0, help='Carrington Rotation')
 parser.add_argument('--dat_dir', type=str, default='/Users/cgilbert/vscode/Fluxon-Scripts-Gilly', help='data directory')
 parser.add_argument('--show', type=int, default=1)
 parser.add_argument('--interp', type=str, default="cubic")
+parser.add_argument('--nact', type=int, default=0)
+parser.add_argument('--batch', type=str, default="fluxon r2", help='select the batch name')
 args = parser.parse_args()
 
-run_name = "fluxon"
+batch = args.batch
 
 (hdr, cr, fname, adapt, doplot, reduce) = load_magnetogram_params(args.dat_dir)
 CR = args.cr or cr or 2183
 
 print(f"plotting CR{CR}...", end="\n" if __name__=="__main__" else "")
-filename = f'{args.dat_dir}/{run_name}/cr{CR}/wind/radial_wind.dat'
+filename = f'{args.dat_dir}/{batch}/cr{CR}/wind/radial_wind.dat'
 
 # Load the dat file
 arr = np.loadtxt(filename).T
@@ -95,7 +97,7 @@ ax[1].set_ylabel("Number of Fluxons")
 fig.suptitle(f"Solar Wind Velocity Distribution: CR{CR}, Open Fluxons: {len(vel1)}", fontsize=16)
 
 plt.tight_layout()
-plt.savefig(f"{args.dat_dir}/{run_name}/cr{CR}/wind/vel_hist_{len(vel1)}.png")
+plt.savefig(f"{args.dat_dir}/{batch}/cr{CR}/wind/vel_hist_{len(vel1)}.png")
 # plt.show()
 plt.close(fig)
 
@@ -138,17 +140,22 @@ for interp in which_interp:
     magimg = ax0.imshow(magnet, cmap='gray', interpolation=None, origin="lower", extent=(0,2*np.pi,-1,1), 
                         aspect='auto', vmin=mvmin, vmax=mvmax)
     # Scatter the fluxon data
-    sc00 = ax0.scatter(ph0_clean, th0_clean, c= vel0_clean, s=v0, alpha=0.5, label='V(1.0R$_\odot$)'  , cmap="winter",  )
-    sc01 = ax0.scatter(ph1_clean, th1_clean, c= vel1_clean, s=v1, alpha=0.5, label='V(21.5R$_\odot$)' , cmap="autumn",  marker='s')
+    ph000 = (ph0_clean+np.pi)%(2*np.pi)
+    ph111 = (ph1_clean+np.pi)%(2*np.pi)
+    ph000b = (ph0b+np.pi)%(2*np.pi)
+    ph111b = (ph1b+np.pi)%(2*np.pi)
+
+    sc00 = ax0.scatter(ph000, th0_clean, c= vel0_clean, s=v0, alpha=0.5, label='V(1.0R$_\odot$)'  , cmap="winter",  )
+    sc01 = ax0.scatter(ph111, th1_clean, c= vel1_clean, s=v1, alpha=0.5, label='V(21.5R$_\odot$)' , cmap="autumn",  marker='s')
     # sc01 = ax1.scatter(ph1, th1, c= vel1, s=v1, alpha=0.75, label='V(21.5R$_\odot$)' , cmap="autumn",  marker='s')
     # sc10 = ax1.scatter(ph0, th0, c= fr0 , s=f0, alpha=0.75, label='Fr(1.0R$_\odot$)' , cmap="winter", )
     # sc11 = ax1.scatter(ph1, th1, c= fr1 , s=f1, alpha=0.75, label='Fr(21.5R$_\odot$)', cmap="autumn", marker='s')
 
     #Scatter the Outliers
-    ax0.scatter(ph0b, th0b, c= outlier_V0_scaled, alpha=0.6, label='V(1.0R$_\odot$)', cmap="winter", marker='X',  s=50, edgecolors='k')
-    ax0.scatter(ph1b, th1b, c= outlier_V1_scaled, alpha=0.6, label='V(1.5R$_\odot$)', cmap="autumn", marker='X',  s=50, edgecolors='k')
-    ax1.scatter(ph0b, th0b, c= outlier_V0_scaled, alpha=0.95, label='V(1.0R$_\odot$)', cmap="winter", marker='X', s=50, edgecolors='k')
-    ax2.scatter(ph1b, th1b, c= outlier_V1_scaled, alpha=0.95, label='V(1.5R$_\odot$)', cmap="autumn", marker='X', s=50, edgecolors='k')
+    ax0.scatter(ph000b, th0b, c= outlier_V0_scaled, alpha=0.6, label='V(1.0R$_\odot$)', cmap="winter", marker='X',  s=50, edgecolors='k')
+    ax0.scatter(ph111b, th1b, c= outlier_V1_scaled, alpha=0.6, label='V(1.5R$_\odot$)', cmap="autumn", marker='X',  s=50, edgecolors='k')
+    ax1.scatter(ph000b, th0b, c= outlier_V0_scaled, alpha=0.95, label='V(1.0R$_\odot$)', cmap="winter", marker='X', s=50, edgecolors='k')
+    ax2.scatter(ph111b, th1b, c= outlier_V1_scaled, alpha=0.95, label='V(1.5R$_\odot$)', cmap="autumn", marker='X', s=50, edgecolors='k')
 
 
 
@@ -160,9 +167,9 @@ for interp in which_interp:
     x_max = 2*np.pi
 
     # Wrap the data around the edges of the domain
-    ph0 = ph0_clean
+    ph0 = ph000
     th0 = th0_clean
-    ph1 = ph1_clean
+    ph1 = ph111
     th1 = th1_clean 
     vel0 = vel0_clean
     vel1 = vel1_clean
@@ -244,13 +251,14 @@ for interp in which_interp:
     import os.path as path
     import os
 
-    file = f"cr{CR}_radial_wind_map_{len(vel1)}.png"
-    directory = f"{args.dat_dir}/{run_name}/imgs/wind_maps"
+    file = f"cr{CR}_radial_wind_map_ou{len(vel1)}_f{args.nact}.png"
+    directory = f"{args.dat_dir}/{batch}/imgs/wind_maps"
     if not path.exists(directory):
         os.makedirs(directory)
         
     save_path = path.join(directory, file)
-    print("Saving fluxon image to ", save_path)
+    # print("Saving fluxon image to ", save_path)
+    print(save_path)
     plt.savefig(save_path, dpi=150)
 
     # if args.show:
@@ -263,11 +271,20 @@ for interp in which_interp:
         # the imshow extent will let it plot on the same space as the other two plots, using grid_x and grid_y
         extent = (np.min(grid_x), np.max(grid_x), np.min(grid_y), np.max(grid_y))
         axarr[0].set_title("imshow")
-        axarr[0].imshow(grid_z, cmap ="autumn", extent=extent, interpolation='None', origin='lower', aspect='auto')
+        axarr[0].imshow(grid_z, cmap ="autumn", extent=extent, interpolation='None', origin='lower')
         axarr[1].set_title("contourf")
         axarr[1].contourf(grid_x, grid_y, grid_z, zorder=0, alpha=1, cmap="autumn")
         axarr[2].set_title("hexbin")
-        axarr[2].hexbin(grid_x.flatten(), grid_y.flatten(), C=grid_z.flatten(), gridsize=20, cmap='autumn')
+
+        nx = 12
+        sy, sx = grid_x.shape
+        ratio = float(sy)/float(sx)
+        gridsize = (nx, int(np.round(nx*ratio)))
+
+        axarr[2].hexbin(grid_x.flatten(), grid_y.flatten(), C=grid_z.flatten(), gridsize=gridsize, cmap='autumn')
+        
+        for ax in axarr:
+            ax.set_aspect('equal')
         plt.tight_layout()
         plt.savefig(save_path)
         plt.close(fig)

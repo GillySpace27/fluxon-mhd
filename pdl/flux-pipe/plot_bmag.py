@@ -19,12 +19,14 @@ parser = argparse.ArgumentParser(description='This script plots the expansion fa
 parser.add_argument('--cr', type=int, default=0, help='Carrington Rotation')
 parser.add_argument('--dat_dir', type=str, default='/Users/cgilbert/vscode/Fluxon-Scripts-Gilly', help='data directory')
 parser.add_argument('--show', type=int, default=0)
+parser.add_argument('--batch', type=str, default='fluxon')
 args = parser.parse_args()
+batch = args.batch
 from magnetoget import load_magnetogram_params
 (hdr, cr, fname, adapt, doplot, reduce) = load_magnetogram_params(args.dat_dir)
 CR = args.cr or cr or 2183
 
-filename = f'{args.dat_dir}/fluxon/cr{CR}/wind/radial_bmag.dat'
+filename = f'{args.dat_dir}/{batch}/cr{CR}/wind/radial_bmag.dat'
 
 # Load the dat file
 arr = np.loadtxt(filename).T

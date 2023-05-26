@@ -9,7 +9,7 @@ import os
 #              2110,
 #             #  2120,
 #              2135,    # very little polar field
-#             #  2140,
+#             #   2140,
 #             #  2150, 
 #              2160,      # mixed polarities at the equator
 #             #  2170,
@@ -24,12 +24,14 @@ import os
 #             #  2240,
 #              2250, 
 #              ]
-rotations = [2160]
-recompute = 1
-nflux = 10000
+paper_rotations = [2130, 2160, 2193, 2219, 2231]
+rotations = [2160] #, 2160, 2193, 2219, 2231]
+recompute = 0
+nflux = 1500
 reduction = 2
-do_survey = True
+batch_name = "paperfigs"
 
+do_survey = False
 
 # Path to the PDL script
 flux_pipe_path = "/Users/cgilbert/vscode/fluxon-mhd/pdl/flux-pipe/"
@@ -40,7 +42,6 @@ os.chdir(flux_pipe_path)
 capture = False
 verbose = True
 do_download = 0
-
 
 
 if capture:
@@ -56,7 +57,7 @@ else:
     print("\n\nProcessing the following CR: ", rotations, "\n\n")
     
 
-
+to_break = 0
 # Run the PDL script using subprocess
 for rot in tqdm(rotations, desc="    Processing Rotations. Overall progress", unit="rotation"):
     try:
@@ -64,12 +65,13 @@ for rot in tqdm(rotations, desc="    Processing Rotations. Overall progress", un
             recompute = 1
             for reduction in [2]:
                 to_break = 0
-                if reduction == 3:
+                if reduction == 2:
                     do_flux = [
-                    # 250, 500, 1000, 1500, 2000, 2500, 
+                    250, 250, 500, 1000, 1500, 2000, 2500, 
+                    3000, 4000, 5000, 6000, 8000, 10000,
                     # 500, 1000, 2000,
-                    5000, 
-                    6000, 8000, 10000
+                    # 5000, 
+                    # 6000, 8000, 10000
                     ]
                 else:
                     do_flux = [
@@ -82,7 +84,7 @@ for rot in tqdm(rotations, desc="    Processing Rotations. Overall progress", un
                     ]
 
                 for nflux in do_flux:
-                    result = subprocess.run(["perl", pdl_script_path, str(rot), str(reduction), str(do_download), str(recompute), str(nflux)], capture_output=capture)
+                    result = subprocess.run(["perl", pdl_script_path, str(rot), str(reduction), str(do_download), str(recompute), str(nflux), str(batch_name)], capture_output=capture)
                     if capture and verbose:
                         print(result.stdout.decode())
                     if result.returncode != 0:
@@ -90,7 +92,7 @@ for rot in tqdm(rotations, desc="    Processing Rotations. Overall progress", un
                         if to_break > 2:
                             break
         else:
-            result = subprocess.run(["perl", pdl_script_path, str(rot), str(reduction), str(do_download), str(recompute), str(nflux)], capture_output=capture)
+            result = subprocess.run(["perl", pdl_script_path, str(rot), str(reduction), str(do_download), str(recompute), str(nflux), str(batch_name)], capture_output=capture)
             if capture and verbose:
                 print(result.stdout.decode())
             if result.returncode != 0:

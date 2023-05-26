@@ -9,7 +9,7 @@ import glob
 
 
 
-def get_magnetogram_files(cr=None, date=None, data_dir=None, email=None, do_download=False):
+def get_magnetogram_files(cr=None, date=None, data_dir=None, email=None, do_download=False, batch='fluxon'):
     """
     Function to grab and update MDI and HMI data.
 
@@ -42,7 +42,7 @@ def get_magnetogram_files(cr=None, date=None, data_dir=None, email=None, do_down
     # Specify any directories
     if data_dir is not None:
         if cr is not None:
-            data_dir += f"/fluxon/cr{cr}/mag"
+            data_dir += f"/{batch}/cr{cr}/mag"
         hmidat = os.path.expanduser(os.path.join(data_dir, 'hmi.Synoptic_Mr.polfil'))
         mdidat = os.path.expanduser(os.path.join(data_dir, 'mdi.Synoptic_Mr.polfil'))
     else:
@@ -84,7 +84,7 @@ def get_magnetogram_files(cr=None, date=None, data_dir=None, email=None, do_down
             if not "CR" in use_path:
                 use_path = "CR" + use_path
             if not "mag" in data_dir:
-                data_dir = data_dir + f"/fluxon/{use_path}/mag/"
+                data_dir = data_dir + f"/{batch}/{use_path}/mag/"
             if not "hmi.Synoptic_Mr.polfil" in data_dir:
                 data_dir = data_dir + "/hmi.Synoptic_Mr.polfil"
             hmi_object = pathlib.Path(data_dir)
@@ -214,11 +214,18 @@ def reduce_fits_image(fits_path, target_resolution=None, reduction_amount=None, 
 def plot_images(fits_path, data, small_image):
     import matplotlib.pyplot as plt
     # Save the high resolution image as a grayscale PNG
-    plt.imshow(data, cmap='gray')
     plt.axis('off')
     high_res_output_path = fits_path.replace('.fits', '.png')
     fig = plt.gcf()
     shp = data.shape
+    dmin = np.nanmin(data)
+    dmax = np.nanmax(data)
+    dmean = np.nanmean(data)
+    dsig = np.nanstd(data)
+    thresh = 3
+    vmin = dmean - thresh*dsig
+    vmax = dmean + thresh*dsig
+    plt.imshow(data, cmap='gray', vmin=vmin, vmax=vmax)
 
     ratio = shp[1]/shp[0]
     sz0=6 #inches
@@ -229,7 +236,7 @@ def plot_images(fits_path, data, small_image):
     plt.close()
 
     # Save the low resolution image as a grayscale PNG
-    plt.imshow(small_image, cmap='gray')
+    plt.imshow(small_image, cmap='gray', vmin=vmin, vmax=vmax)
     plt.axis('off')
     low_res_output_path = fits_path.replace('.fits', '_small.png')
     fig = plt.gcf()
@@ -262,7 +269,7 @@ def read_fits_data(fname):
     hdulist.verify('silentfix+warn')
     return hdulist
 
-def load_fits_magnetogram(datdir = "/Users/cgilbert/vscode/Fluxon-Scripts-Gilly/"):
+def load_fits_magnetogram(datdir = "/Users/cgilbert/vscode/Fluxon-Scripts-Gilly/", batch="fluxon", bo=2, bn=2, ret_all=False):
 
     def read_fits_data(fname):
         """Reads FITS data and fixes/ignores any non-standard FITS keywords."""
@@ -270,7 +277,7 @@ def load_fits_magnetogram(datdir = "/Users/cgilbert/vscode/Fluxon-Scripts-Gilly/
         hdulist.verify('silentfix+warn')
         return hdulist
 
-    fname = load_magnetogram_params(datdir)[2]
+    fname = load_magnetogram_params(datdir)[2].replace("/fluxon/", f"/{batch}/").replace(f"_{bo}_", f"_{bn}_")
     fits_path = datdir + fname
     try:
         hdulist = read_fits_data(fits_path)
@@ -279,8 +286,10 @@ def load_fits_magnetogram(datdir = "/Users/cgilbert/vscode/Fluxon-Scripts-Gilly/
     brdat = hdulist[0].data
     header= hdulist[0].header
     brdat = brdat - np.mean(brdat)
-
-    return brdat
+    if ret_all:
+        return brdat, header
+    else:
+        return brdat
 
 
 if __name__ == "__main__":

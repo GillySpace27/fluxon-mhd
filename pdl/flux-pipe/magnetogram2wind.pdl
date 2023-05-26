@@ -12,9 +12,9 @@
 # Then we take that initial guess from pfss.py and relax down using the fluxon code, which gets us realistic topology, and a near force-free state, 
 # but allowing for currents (not a potential field any longer).
 
-use PDL::AutoLoader;
 # use strict;
 use warnings;
+use PDL::AutoLoader;
 use PDL;
 use PDL::Transform;
 use PDL::NiceSlice;
@@ -23,7 +23,6 @@ use PDL::Options;
 use Flux;
 use PDL::IO::Misc;
 use File::Path;
-$PDL::BIGPDL = 1;
 use Time::HiRes qw(clock_gettime);
 # use PDL::Graphics::TriD;
 $do_download =          0;
@@ -35,6 +34,7 @@ $do_png =               0;
 $do_interactive =       0; 
 $do_wind_calc =         0;
 
+$PDL::BIGPDL = 1;
 $do_steps = 1000; # relaxation steps between checking stiffness target
 $relax_threshold = 0.49; # stiffness target to stop relaxation
 $max_cycles = 10; 
@@ -43,11 +43,26 @@ $lim2 = 7.5;
 $do_interactive = 0; #will open a gnuplot window
 $CR = $ARGV[0] || 2193;
 $reduction = $ARGV[1] || 5;
-$recompute = $ARGV[3];
+$recompute = $ARGV[3] || 0;
 $N_fluxons = $ARGV[4] || 1000;
 $top_time = clock_gettime();
 $stepnum=0;
 $do_wind_calc = 1; ## Calculate the Solar Wind
+$batch = $ARGV[5];
+$batch_name = "fluxon";
+if ($batch) {
+    $batch_name = "fluxon_" . $batch;
+}
+$batch_name = "fluxon_paperfigs";
+
+# Set Ranges of Plots
+($xmin_i,$xmax_i,$ymin_i,$ymax_i,$zmin_i,$zmax_i) = (-$lim, $lim, -$lim, $lim, -$lim, $lim);
+($xmin_f,$xmax_f,$ymin_f,$ymax_f,$zmin_f,$zmax_f) = (-$lim, $lim, -$lim, $lim, -$lim, $lim);
+($xmin_f2,$xmax_f2,$ymin_f2,$ymax_f2,$zmin_f2,$zmax_f2) = (-$lim2, $lim2, -$lim2, $lim2, -$lim2, $lim2);
+$range_i = [$xmin_i,$xmax_i,$ymin_i,$ymax_i,$zmin_i,$zmax_i];
+$range_f = [$xmin_f,$xmax_f,$ymin_f,$ymax_f,$zmin_f,$zmax_f];
+$range_f2 = [$xmin_f2,$xmax_f2,$ymin_f2,$ymax_f2,$zmin_f2,$zmax_f2];
+
 
 ## TODO make the wind calculation less verbose
 print "\n>>>>>>>>>>>>>>>>>>Recompute = $recompute<<<<<<<<<<<<<<<<<<<<";
@@ -83,7 +98,7 @@ push(@INC, "+/Users/cgilbert/opt");
 push(@INC, "/Users/cgilbert/.cpan/build");
 
 system("cd /Users/cgilbert/vscode/fluxon-mhd/pdl/flux-pipe");
-$timefile = $datdir . 'fluxon/pfss_time.txt';
+$timefile = $datdir . "$batch_name/pfss_time.txt";
 
 #######################################################################################################
 ## Download the Magnetogram #############################################################################
@@ -91,7 +106,7 @@ $timefile = $datdir . 'fluxon/pfss_time.txt';
 
 print "\n**Downloading Magnetograms with Python Script...  ";
 # if ($do_download) {
-    system("python3 get_magnetograms.py --cr $CR --reduce $reduction --dat_dir $datdir --do_download $do_download") == 0 or (die "Python script returned error $?", exit);
+    system("python3 get_magnetograms.py --cr $CR --reduce $reduction --dat_dir $datdir --do_download $do_download --batch $batch_name") == 0 or (die "Python script returned error $?", exit);
 # } else {
     # print "Download Skipped!" }
 print "\n";
@@ -151,8 +166,9 @@ print "\n\tCarrington Rotation: $cr";
 print "\n\n**Processing Magnetograms to get Footpoints...";
 
 $no_floc = 0;
-$out_dir = $datdir.'fluxon/cr'.$cr.'/floc/';
+$out_dir = $datdir."$batch_name/cr".$cr.'/floc/';
 $out_path = $out_dir .'floc_cr'.$cr.'.dat';
+
 if (! -d $out_dir ) {
     mkpath($out_dir) or die "Failed to create directory: $out_dir $!\n";
     $no_floc = 1
@@ -171,38 +187,83 @@ if ($process_magnetogram || $no_floc){
     # Extra step for adapt br maps
     if ($adapt) {$smag = $smag(:,:,2)->squeeze;}
 
+    # ## Run the fluxon hilbert code ##############################
+    # print "\n";
+    # print "\n\t**Placing $N_fluxons Fluxons using Hilbert Curves...\n";
+
+    # # TODO put a loop around this to make it get the right number of fluxons
+    # $width = 100;
+    # $most = $N_fluxons + $width;
+    # $least = $N_fluxons -$width;
+    # $iterate = 1;
+    # $try_fluxons = int($N_fluxons*1.25);
+    # $amount = 75;
+    # $count = 0;
+    # $maxreps = 30;
+    # while ($iterate and $count<$maxreps) {
+    #     $floc = fluxon_placement_hilbert($smag, $try_fluxons);
+    #     $N_actual = ($floc->nelem)/3; # The number of fluxons placed is 1/3 the number of elements in the floc array
+    #     $count = $count + 1;
+    #     print("\t  Placing Fluxons:: iter: $count/$maxreps. Wanted: $N_fluxons, Tried: $try_fluxons, Placed: $N_actual...");
+    #     if ($N_actual > $most){
+    #         $try_fluxons = $try_fluxons - $amount;
+    #         $iterate=1;
+    #         print "Retrying!\n";
+    #     } elsif ($N_actual < $least){
+    #         $try_fluxons = $try_fluxons + $amount;
+    #         $iterate=1;
+    #         print "Retrying!\n";
+    #     } else {
+    #         print "Success!\n";
+    #         $iterate=0;
+    #     }
+    # }
+
+
     ## Run the fluxon hilbert code ##############################
-    print "\n";
-    print "\n\t**Placing $N_fluxons Fluxons using Hilbert Curves...\n";
+print "\n";
+print "\n\t**Placing $N_fluxons Fluxons using Hilbert Curves...\n";
 
-    # TODO put a loop around this to make it get the right number of fluxons
-    $width = 100;
-    $most = $N_fluxons + $width;
-    $least = $N_fluxons -$width;
-    $iterate = 1;
-    $try_fluxons = int($N_fluxons / 2);
-    $amount = 75;
-    $count = 0;
-    $maxreps = 30;
-    while ($iterate and $count<$maxreps) {
-        $floc = fluxon_placement_hilbert($smag, $try_fluxons);
-        $N_actual = $floc->nelem;
-        $count = $count + 1;
-        print("\t  Placing Fluxons:: iter: $count/$maxreps. Wanted: $N_fluxons, Tried: $try_fluxons, Placed: $N_actual...");
-        if ($N_actual > $most){
-            $try_fluxons = $try_fluxons - $amount;
-            $iterate=1;
-            print "Trying again!\n";
-        } elsif ($N_actual < $least){
-            $try_fluxons = $try_fluxons + $amount;
-            $iterate=1;
-            print "Trying again!\n";
+# Define tolerance and initial step size
+my $tolerance = $N_fluxons * 0.05;  # 5% tolerance
+my $step = $N_fluxons * 0.1;        # Initial step size as 10% of $N_fluxons
+
+# Initialize variables
+my $width = 100;
+my $most = $N_fluxons + $width;
+my $least = $N_fluxons - $width;
+my $iterate = 1;
+my $try_fluxons = int($N_fluxons * 1.25);
+my $count = 0;
+my $maxreps = 30;
+
+while ($iterate && $count < $maxreps) {
+    $try_fluxons = int($try_fluxons);
+    $floc = fluxon_placement_hilbert($smag, $try_fluxons);
+    $N_actual = $floc->nelem / 3;  # The number of fluxons placed is 1/3 the number of elements in the floc array
+    $count++;
+
+    print("\t  Placing Fluxons:: iter: $count/$maxreps. Wanted: $N_fluxons, Tried: $try_fluxons, Placed: $N_actual...");
+
+    my $distance = $N_actual - $N_fluxons;
+    if (abs($distance) > $tolerance) {
+        # Adjust step size based on the distance from the desired number of fluxons
+        my $factor = 1 + abs($distance) / ($N_fluxons * 2);
+        $step *= $factor;
+
+        if ($distance > 0) {
+            $try_fluxons -= $step;
         } else {
-            print "Success!\n";
-            $iterate=0;
+            $try_fluxons += $step;
         }
+        
+        $iterate = 1;
+        print "Retrying!\n";
+    } else {
+        print "Success!\n";
+        $iterate = 0;
     }
-
+}
 
 
     ## Write to disk ############################################
@@ -214,9 +275,9 @@ if ($process_magnetogram || $no_floc){
 else {
     $floc = rcols $out_path;
     $floc = $floc->transpose;
-    $N_actual = $floc->nelem;
+    $N_actual = int(($floc->nelem)/3); # The number of fluxons placed is 1/3 the number of elements in the floc array
 
-    print "Loaded from Disk!";
+    print "Loaded $N_actual fluxons from Disk!";
 }
 print "\n";
 
@@ -236,7 +297,7 @@ print "\n";
 #######################################################################################################
 
 print "\n\n**Running PFSS Code to Trace Footpoints into Corona...";
-system("python3 get_pfss.py $do_pfss") == 0 or (die "Python script returned error $?", exit);
+system("python3 get_pfss.py $do_pfss $batch_name") == 0 or (die "Python script returned error $?", exit);
 
 
 
@@ -244,14 +305,17 @@ system("python3 get_pfss.py $do_pfss") == 0 or (die "Python script returned erro
 print "\n \n**Making the world from the pfss output...";
 
 # Define the output directory
-$world_out_dir = $datdir.'fluxon/cr'.$cr.'/rlx/';
-$floc_path   = $datdir.'fluxon/cr'.$cr.'/floc/';
+$world_out_dir = $datdir."$batch_name/cr".$cr.'/rlx/';
+$floc_path   = $datdir."$batch_name/cr".$cr.'/floc/';
 $open_file   =$floc_path . 'floc_open_cr'.$cr.'.dat';
 $closed_file =$floc_path . 'floc_closed_cr'.$cr.'.dat';
 
 
+print "\n\n**Plotting Field Lines...";
+system("python3 plot_fieldmap.py --cr $cr --open $open_file --closed $closed_file --batch $batch_name") == 0 or (die "Python script returned error $?", exit);
 
 
+print "\n\n**Making the Flux World...";
 
 # Make the world
 $need_world=0;
@@ -317,7 +381,7 @@ if ($makeworld || $need_world){
 
 
 ## Generate the world  ############################################
-print "\n \n  >>Generating the World...\n";
+print "\n \n  >>Generating the World...\n \n";
 
     $fbg = make_world_sphere(@flines, {rmax=>21.5});
     $world = str2world($fbg);
@@ -334,28 +398,22 @@ print "\n \n  >>Generating the World...\n";
     ## Display ####################################################
     print "\n \n  >>Plotting the World...";
 
-    # Set Ranges of Plots
-    ($xmin_i,$xmax_i,$ymin_i,$ymax_i,$zmin_i,$zmax_i) = (-$lim, $lim, -$lim, $lim, -$lim, $lim);
-    ($xmin_f,$xmax_f,$ymin_f,$ymax_f,$zmin_f,$zmax_f) = (-$lim, $lim, -$lim, $lim, -$lim, $lim);
-    ($xmin_f2,$xmax_f2,$ymin_f2,$ymax_f2,$zmin_f2,$zmax_f2) = (-$lim2, $lim2, -$lim2, $lim2, -$lim2, $lim2);
-    $range_i = [$xmin_i,$xmax_i,$ymin_i,$ymax_i,$zmin_i,$zmax_i];
-    $range_f = [$xmin_f,$xmax_f,$ymin_f,$ymax_f,$zmin_f,$zmax_f];
-    $range_f2 = [$xmin_f2,$xmax_f2,$ymin_f2,$ymax_f2,$zmin_f2,$zmax_f2];
-
     # number of open fluxons, number of fluxons, number of fluxons requested
-    $top_dir = $datdir.'fluxon/imgs/initial/';
+    $top_dir = $datdir."$batch_name/imgs/initial/";
     if (! -d $top_dir ) {mkpath($top_dir) or die "Failed to create directory: $top_dir $!\n";}
 
-    $world_png_path = $world_out_dir .'cr'.$cr.'_tracePFSS_'.$flen.'_'.$N_actual.'_'.$N_fluxons.'.png';
-    $world_png_path_top = $top_dir.'cr'.$cr.'_tracePFSS_'.$flen.'_'.$N_actual.'_'.$N_fluxons.'.png';
-    $world_png_path2 = $world_out_dir .'cr'.$cr.'_tracePFSS_wide_'.$flen.'_'.$N_actual.'_'.$N_fluxons.'.png';
+    $ext = 'png';
+    $renderer = $ext.'cairo';
+    $world_png_path = $world_out_dir .'cr'.$cr.'_tracePFSS_op'.$flen.'_f'.$N_actual.'_w'.$N_fluxons.'.'.$ext;
+    $world_png_path_top = $top_dir.'cr'.$cr.'_tracePFSS_op'.$flen.'_f'.$N_actual.'_w'.$N_fluxons.'.'.$ext;
+    $world_png_path2 = $world_out_dir .'cr'.$cr.'_tracePFSS_wide_op'.$flen.'_f'.$N_actual.'_w'.$N_fluxons.'.'.$ext;
 
     # print $world_png_path_top;
-    $window00 = gpwin('pngcairo',size=>[9,9], dashed=>0, output=> $world_png_path);
+    $window00 = gpwin($renderer,size=>[9,9], dashed=>0, output=> $world_png_path);
     $world->render( {'window'=>$window00, range=>$range_i});
-    $window000 = gpwin('pngcairo',size=>[9,9], dashed=>0, output=> $world_png_path_top);
+    $window000 = gpwin($renderer,size=>[9,9], dashed=>0, output=> $world_png_path_top);
     $world->render( {'window'=>$window000, range=>$range_i});
-    $window01 = gpwin('pngcairo',size=>[9,9], dashed=>0, output=> $world_png_path2);
+    $window01 = gpwin($renderer,size=>[9,9], dashed=>0, output=> $world_png_path2);
     $world->render( {'window'=>$window01, range=>$range_f2});
 
     # $world -> render({'dev'=>'qt'});
@@ -363,9 +421,6 @@ print "\n \n  >>Generating the World...\n";
 } else {
     print "Skipped! Loading .flux from file.\n"
 }
-
-
-
 
 
 
@@ -384,13 +439,13 @@ print "\n>>>>>>>Relaxing the World<<<<<<<";
 print "\n>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<";
 
 # Select the World
-$world_out_dir = $datdir.'fluxon/cr'.$cr.'/rlx/';
+$world_out_dir = $datdir."$batch_name/cr".$cr.'/rlx/';
 $full_world_path = $world_out_dir .'cr'.$cr.'.flux';
 
 # print "\n \n";
-# print $full_world_path;
-$need_relax=0;
+# print $full_world_path . "\n";
 $directory = $world_out_dir;
+# print $directory . "\n";
 
 sub find_file_with_string {
     my ($directory) = @_;
@@ -403,7 +458,7 @@ sub find_file_with_string {
     my $found = 0;
     for my $file_name (@files) {
         # Match file names containing "_relaxed", a number, and ".flux"
-        if ($file_name =~ /_relaxed_(\d+)\.flux/) {
+        if ($file_name =~ /_relaxed_s(\d+)\.flux/) {
             my $number = $1;
             if ($number > $highest_number) {
                 $highest_number = $number;
@@ -414,10 +469,12 @@ sub find_file_with_string {
     }
     return $highest_numbered_file ? "$directory$highest_numbered_file" : 0;
 }
-
 $found_file_path = find_file_with_string($directory);
 
 $do_the_relax = ($do_relax || not $found_file_path);
+# print "\n" . $found_file_path . "\n";
+# print $directory;
+
 if ($do_the_relax){
     # print "Press Enter to Confirm...";
     $this_world_orig = read_world($full_world_path);
@@ -459,7 +516,6 @@ if ($do_the_relax){
             print $fhh "n_want: $N_fluxons, n_actual: $N_actual, n_out: $flen, Success: 0, steps: $stepnum, stiff: $round_stiff";
             close $fhh;
             die "\n \n TOO MANY FLUXONS! Reduce N_flux.\n \n \n";
-            die;
 
         }
     }
@@ -474,14 +530,14 @@ if ($do_the_relax){
 
 
     # Save the World
-    $world_out_dir = $datdir.'fluxon/cr'.$cr.'/rlx/';
+    $world_out_dir = $datdir."$batch_name/cr".$cr.'/rlx/';
     print "\n\n**Saving the World... $world_out_dir";
     if (! -d $world_out_dir ) {mkpath($world_out_dir) or die "Failed to create directory: $world_out_dir $!\n";}
 
 
     ## print $out_world;
     $out_world=$full_world_path;
-    substr($out_world, -5)="_relaxed_$stepnum.flux";
+    substr($out_world, -5)="_relaxed_s$stepnum.flux";
     $this_world_relaxed->write_world($out_world);
 
     print "\nWorld saved to $out_world";
@@ -536,14 +592,14 @@ if ($do_interactive){
     my $path = $full_world_path;
     my ($filename, $directories, $suffix) = fileparse($path, qr/\.[^.]*/);
 
-    my $new_filename_initial = $directories . $filename . "_initial.png";
-    my $new_filename_initial2 = $directories . $filename . "_initial-wide.png";
-    my $new_filename_relaxed = $directories . $filename . "_relaxed_$stepnum.png";
-    my $new_filename_relaxed2 = $directories . $filename . "_relaxed-wide_$stepnum.png";
+    my $new_filename_initial = $directories . $filename . "_initial_f$N_actual.png";
+    my $new_filename_initial2 = $directories . $filename . "_initial_f$N_actual-wide.png";
+    my $new_filename_relaxed = $directories . $filename . "_relaxed_f$N_actual\_s$stepnum.png";
+    my $new_filename_relaxed2 = $directories . $filename . "_relaxed_f$N_actual\_s$stepnum-wide.png";
 
-    $top_path = $datdir . "fluxon/imgs/relaxed/";
+    $top_path = $datdir . "$batch_name/imgs/relaxed/";
     if (! -d $top_path ) {mkpath($top_path) or die "Failed to create directory: $top_path $!\n";}
-    my $top_filename_relaxed = $top_path ."cr". $cr."_relaxed_$N_actual\_$stepnum.png";
+    my $top_filename_relaxed = $top_path ."cr". $cr."_relaxed_f$N_actual\_s$stepnum.png";
 
     $do_png = $do_png || (! -e $new_filename_initial);
     # print($do_png . "$new_filename_initial");
@@ -593,7 +649,7 @@ $this_world_relaxed->update_force(0);
 print "\n \n <<<<<< Calculating Solar Wind Plasma Parameters >>>>>>\n\n";
 
 if ($do_wind_calc){
-    $wind_out_dir = $datdir.'fluxon/cr'.$cr.'/wind';
+    $wind_out_dir = $datdir."$batch_name/cr".$cr.'/wind';
     if (! -d $wind_out_dir ) {mkpath($wind_out_dir) or die "Failed to create directory: $wind_out_dir $!\n";}
 
     print "\nRadial B...";
@@ -602,14 +658,14 @@ if ($do_wind_calc){
     # print "\n\n\n\n\n $out_b \n\n\n\n\n";
 
     map_fluxon_b($out_b, \@fluxons);
-    system("python3 plot_bmag.py --cr $CR") == 0 or (die "Python script returned error $?", exit);
+    system("python3 plot_bmag.py --cr $CR --batch $batch_name") == 0 or (die "Python script returned error $?", exit);
     print "...done with radial B!";
 
 
     print "\n\n\nRadial fr...";
     $out_fr = "$wind_out_dir/radial_fr.dat";
     map_fluxon_fr($out_fr, \@fluxons);
-    system("python3 plot_fr.py --cr $CR") == 0 or (die "Python script returned error $?", exit);
+    system("python3 plot_fr.py --cr $CR --batch $batch_name") == 0 or (die "Python script returned error $?", exit);
     print "...done with radial fr!";
 
     no warnings 'misc';
@@ -619,8 +675,9 @@ if ($do_wind_calc){
     if (! -e $out_wind ) {$do_wind_map=1;}
     if ($do_wind_map){
     map_fluxon_flow_parallel_master($out_wind, \@fluxons);
-    system("python3 plot_wind.py --cr $CR") == 0 or (die "Python script returned error $?", exit);
-    system("python3 plot_wind_map.py --cr $CR --interp 1") == 0 or (die "Python script returned error $?", exit);
+    system("python3 plot_wind.py --cr $CR --batch $batch_name") == 0 or (die "Python script returned error $?", exit);
+    system("python3 plot_wind_map.py --cr $CR --interp 1 --nact $N_actual --batch $batch_name") == 0 or (die "Python script returned error $?", exit);
+    system("python3 plot_wind_map_paper.py --cr $CR --interp 1 --nact $N_actual --batch $batch_name") == 0 or (die "Python script returned error $?", exit);
     }
     print "...done with radial wind!";
     use warnings 'misc'
@@ -644,3 +701,4 @@ close $fhh;
 print "\n \n**Program Complete for CR$cr in $round_elapsed Seconds, press ENTER to exit...\n\n\n";
 # <STDIN>;  # Wait for user input
 
+1;

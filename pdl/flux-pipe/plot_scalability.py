@@ -50,17 +50,19 @@ print(df)
 
 
 n_reductions = len(df["r"].unique())
-ny_plots = 2
-nx_plots = int(np.ceil(n_reductions/ny_plots))
+ny_plots = min(2, n_reductions)
+nx_plots = min(int(np.ceil(n_reductions/ny_plots)), n_reductions)
 fig, axarray = plt.subplots(nx_plots, ny_plots, figsize=(12, 8), sharex="all", sharey="all")
+if type(axarray) != np.ndarray:
+    axarray = np.array(axarray)
 flaxarray = axarray.flatten()
 
 
 
-to_plot = ["n_want", "n_pfss", "TrOpen", "n_out", 'ttime', "Success"]
+to_plot = ["n_want", "TrOpen", "n_out", 'ttime', "Success"]
 independent = "n_actual"
 for (ax, reduction, rx, ry) in zip(flaxarray, df["r"].unique(), df['rx'].unique(), df['ry'].unique()):
-    ax.set_title(f"Reduction: {reduction}, ({rx}, {ry})")
+    ax.set_title(f"Magnetic Field Map Resolution: ({rx}, {ry})")
     ax.set_yscale('log')
     ax.set_xscale('log')
 
@@ -91,17 +93,19 @@ for (ax, reduction, rx, ry) in zip(flaxarray, df["r"].unique(), df['rx'].unique(
             this_label = f"{line_name}: {round_coeff[0]}"
             color = f"C{ii}"
 
-            if not "Success" in line_name: 
+            if line_name in ["Success"]: 
+                this_line_valid[this_line_valid <= 0.1] = 0.1
+                # ax.plot(abscissa_valid, this_line_valid, color=color, label=this_label)
+                # the same plot but stair-stepped
+                ax.step(abscissa_valid, this_line_valid, color=color, where='mid')
+            elif line_name in ["ttime"]: 
+                ax.plot(abscissa_valid, this_line_valid, color=color, label=this_label)
+            else:
                 ax.plot(abscissa_valid, this_line_valid, color=color, label=this_label)
                 this_line_valid[this_line_valid <= 0.1] = 0.1
                 fit_line[fit_line <= 0.1] = 0.1
                 # fit_line[fit_line == 0] = 0.1
                 ax.plot(abscissa_valid, fit_line,  color=color, ls=":")
-            else:
-                this_line_valid[this_line_valid <= 0.1] = 0.1
-                # ax.plot(abscissa_valid, this_line_valid, color=color, label=this_label)
-                # the same plot but stair-stepped
-                ax.step(abscissa_valid, this_line_valid, color=color, where="post")
 
     ax.legend() 
     # ax.set_ylim(bottom=0.1, top=10**4)

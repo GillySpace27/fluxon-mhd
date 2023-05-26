@@ -9,11 +9,12 @@ parser.add_argument('--cr', type=int, default=2219, help='Carrington Rotation')
 parser.add_argument('--dat_dir', type=str, default='/Users/cgilbert/vscode/Fluxon-Scripts-Gilly', help='data directory')
 parser.add_argument('--reduce', type=int, default=10, help='factor by which the magnetogram is reduced')
 parser.add_argument('--do_download', type=int, default=0, help='download the files')
+parser.add_argument('--batch', type=str, default="fluxon", help='select the batch name')
 args = parser.parse_args()
 
 # get the magnetogram files
 
-(hmi_path, mdi_path) = get_magnetogram_files(cr=args.cr, date=None, data_dir=args.dat_dir, do_download=args.do_download)
+(hmi_path, mdi_path) = get_magnetogram_files(cr=args.cr, date=None, data_dir=args.dat_dir, do_download=args.do_download, batch=args.batch)
 
 
 
