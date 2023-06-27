@@ -8,63 +8,105 @@ print "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n";
 print "(pdl) Relax the Initial World State from PFSS\n";
 print "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n";
 print "\n";
-my ($found_file_path, $stepnum) = find_highest_numbered_file($world_out_dir);
 
-# $found_file_path = search_files_in_directory($world_out_dir, , ".flux");
+my ($found_file_path, $stepnum) = find_highest_numbered_file($world_out_dir);
 my ($second_file_present, $file_path_relaxed) = check_second_file_presence($full_world_path);
-if ($second_file_present) {print "\tFound a relaxed file: $file_path_relaxed";} 
+
+if ($second_file_present) {
+    print "\tFound a relaxed file: $file_path_relaxed";
+    } 
 else {
     print "\tNo relaxed file found, so we will relax the world.\n\n";
 }
+
 my $directory = dirname($full_world_path);
 my $file_name_relaxed = $directory."/".$file_path_relaxed;
-my $stepnum = 0;
+$stepnum = $stepnum || 0;
 
-# exit();
 my $do_the_relax = ($do_relax || not $second_file_present);
-# print "\n" . $found_file_path . "\n";
-# print $directory;
+
 
 if ($do_the_relax){
     # print "Press Enter to Confirm...";
     print "\tLoading World...\n\n";
     our $this_world_orig = read_world($full_world_path);
-
     use Storable qw(dclone);
     our $this_world_relaxed = dclone($this_world_orig);
 
-
-    # our $this_world_relaxed = $this_world_orig;
-    $this_world_relaxed->forces('f_pressure_equi2b', 'f_curvature', 'f_vertex4', 'b_eqa'); # NEW
     $this_world_relaxed->{concurrency} = 12;
+    $this_world_relaxed->forces('f_pressure_equi2b', 'f_curvature', 'f_vertex4', 'b_eqa'); # OLD
+    # $this_world_relaxed->forces('b_eqa', 'f_p_eqa_perp', 'f_curv_hm', 'f_vert4'); # NEW
+    # Forces:
+        # Update magnetic field, 
+        # perpendicular magnetic pressure force,
+        # magnetic curvature force (try also _m rather than _hm),
+        # sudo force keeping vertices seperated
 
-    # print();
     my $cycle = 0;
     my $stiff = 100;
     my $round_stiff = 100;
+    my $did_steps = 0;
     my $broken = 0;
-    my $stepnum = 0;
     my $flen = 0; 
+    my $delta = 10000;
+    my $first = 1;
+    my $N_proxfix = 0;
+    my $N_curvefix = 0;
+    my $PI = 3.1415926535897932384626433832795;
+
+    my $prox_factor = 1.0; # scale factor
+    my $curve_factor = 20 * ($PI/180); # degrees to radians
+    my $curve_factor_low = 5.0 * ($PI/180); # degrees to radians
+
+    my $starttime = clock_gettime();
+    my $N_vertices = $this_world_relaxed->fw_stats->{n};
 
     # # # Begin the Computation!! # # #
-    my $starttime = clock_gettime();
 
     while ($stiff > $relax_threshold and $cycle < $max_cycles and $broken < 3) {
         $cycle = $cycle  + 1;
-        print "\n\tRelaxing PFSS model for $do_steps steps to $relax_threshold stiffness...\n\n";
 
-        simple_relaxer($this_world_relaxed,0,$do_steps,{disp_n=>0, movie_n=>50, print_n=>200});
+        if (!$first){
+            # print "\n\tFixing Geometry (prox_factor = $prox_factor, curve_factor = [$curve_factor, $curve_factor_low])...\n";
+
+            print "\n\tFixing Geometry (prox_factor = " . sprintf("%.4g", $prox_factor) . 
+                ", curve_factor = [" . sprintf("%.4g", $curve_factor) . 
+                ", " . sprintf("%.4g", $curve_factor_low) . "])...\n";
+
+
+            $this_world_relaxed->update_neighbors(0);
+            $N_curvefix = $this_world_relaxed->fix_curvature($curve_factor, $curve_factor_low); # inputs are in radians, High and Low angle thresholds. Model.c line 2419
+            $N_proxfix = $this_world_relaxed->fix_proximity($prox_factor); # Model.c line 2311
+            $this_world_relaxed->update_neighbors(0);
+
+            my @fluxons = $this_world_relaxed->fluxons;
+            my $N_flux = scalar @fluxons;
+            $N_vertices = $this_world_relaxed->fw_stats->{n};
+            $delta = $N_proxfix + $N_curvefix;
+            print "\t\tFluxons: $N_flux, Verts: $N_vertices, Proximity Fix: $N_proxfix, Curvature Fix: $N_curvefix, (delta: $delta)\n";
+        }
+        $first = 0;
+
+        if (abs($delta) < (0.05*$N_vertices)) {
+            $do_steps = int($do_steps * 2.0);
+            $first=1;
+            $delta = 10000;
+        }
+
+        print "\n\tRelaxing PFSS model for $do_steps steps to " . sprintf("%.4g", $relax_threshold) ."\% stiffness...\n\n";
+        simple_relaxer($this_world_relaxed,0,$do_steps,{disp_n=>0, print_n=>50, render_opt=>{'dev'=>'qt'}});
+        $did_steps += $do_steps;
         print("\n\n\n");
-        $relax_threshold = $relax_threshold * 1.1;
-        # #Trying this new thing
-        # $this_world_relaxed->fix_proximity(0.5);
-        # $this_world_relaxed->fix_curvature(0.25);
 
+
+        $relax_threshold = $relax_threshold * 1.1;
+
+       
         my $h = $this_world_relaxed->fw_stats;
         $stiff = $h->{f_av}/$h->{fs_av}*100;
 
         $round_stiff = sprintf("%.2f", $stiff);
-        $stepnum = $cycle * $do_steps;
+        $stepnum = $did_steps;
         my $round_time = sprintf("%.2f", (clock_gettime()-$starttime));
 
         print("\tCumulative relaxation time: $round_time seconds, $stepnum steps\n");

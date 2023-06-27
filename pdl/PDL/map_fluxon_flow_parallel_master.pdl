@@ -6,6 +6,7 @@ use PDL::Options;
 use Parallel::ForkManager;
 use PDL::IO::Storable;
 use File::Path qw(make_path);
+use File::Basename;
 use Time::HiRes qw(clock_gettime);
 use Data::Dumper;
 use Chart::Gnuplot;
@@ -16,7 +17,6 @@ $PDL::verbose = 0;
 # no warnings 'cleanup';
 # my $do_max = 10000;
 my $concurrency = 11;
-my $temp_dir = "fluxon/windtemp";
 
 #TODO Make the gen_fluxon_flow and gen_fluxon_tflow functions get loaded only once.
 
@@ -29,19 +29,27 @@ Given a world and list of fluxons, generates a mapping of the solar wind flow al
 =cut
 
 sub map_fluxon_flow_parallel_master {
-    my $file_name      = shift;
-    my $fluxons = shift;
-    my @fluxons = @{$fluxons};
-    make_path($temp_dir) unless -d $temp_dir;
-    my $max_processes = shift || $concurrency;    # Set the number of parallel processes
-    my $highest_fid_done = 0;
+    my ($file_name, $fluxons, $max_proc)= @_;
     my $before = clock_gettime();
+    my @fluxons = @{$fluxons};
+    my $max_processes = $max_proc || $concurrency;    # Set the number of parallel processes
+    my $highest_fid_done = 0;
 
+    my $wind_dir = dirname($file_name);
+    my $temp_dir  = $wind_dir . "/windtemp/";
+    my $chart_dir = $wind_dir . "/charts/";
+    make_path($temp_dir) unless -d $temp_dir;
+    make_path($chart_dir) unless -d $chart_dir;
+
+    # print $file_name, "\n";
+    # print $wind_dir, "\n";
+    # print $temp_dir, "\n";
+    # print $chart_dir, "\n";
 
     my $n_choke = 12;
     my $choke = 0;
     my $do_plot_charts = 0;
-    my $chartpath = "/Users/cgilbert/vscode/Fluxon-Scripts-Gilly/fluxons/profiles/";
+    # my $chart_dir = "/Users/cgilbert/vscode/Fluxon-Scripts-Gilly/fluxons/profiles/";
 
     # Count the number of open and closed fluxons
     my $n_closed = 0;
@@ -93,6 +101,8 @@ sub map_fluxon_flow_parallel_master {
 
                 print "\r", "\t\t\tCalculated fluxons: ", $highest_fid_done, ' of ', $n_open, ", ", $round_elapsed, "(s) elapsed, ", $round_remain, "(s) [$round_minutes mins] remaining......";
             }
+        } else {
+            print "\n\t\t\tError: $exit_code, $exit_signal, $result\n";
         }
     });
 
@@ -109,9 +119,9 @@ sub map_fluxon_flow_parallel_master {
 
     my $n_tot = scalar(@fluxons);
     my $n_act = 2*($n_tot - $n_open) + $n_open;
-    print "\n\t\tRunning with $max_processes Cores on $n_open open Fluxons out of $n_tot total Fluxons from $n_act footpoints!\n\n\t\tBeginning Calculation...\n\n";
-
-
+    my $n_fail = 0;
+    print "\n\t\tRunning with $max_processes Cores on $n_open open Fluxons out of $n_tot total Fluxons from $n_act footpoints!\n";
+    print "\n\t\tInitializing Calculation...\n\n";
 
     $PDL::verbose = 0;
     no warnings;
@@ -134,18 +144,23 @@ sub map_fluxon_flow_parallel_master {
         # # Find the transonic wind solution
         (my $farr, my $fr, my $bth, my $bph) = gen_fluxon_tflow($me);
 
+        if (!defined $farr){
+            $n_fail += 1;
+            print "FAILED\n";
+            $fork_manager->finish( 0, 0 );  
+        }
 
         if ($do_plot_charts) {
             my @rr =  $farr->( 0 , : )->list;
             my @ww =  $farr->( 1 , : )->list;
-            # if $chartpath does not exist then make it
-            if ( ! -d $chartpath ) {
-                make_path($chartpath);
+            # if $chart_dir does not exist then make it
+            if ( ! -d $chart_dir ) {
+                make_path($chart_dir);
             }
 
                 # create chart object
             my $chart = Chart::Gnuplot->new(
-                output => $chartpath . "this_line_op$n_open\_$fid.png",
+                output => $chart_dir . "this_line_op$n_open\_$fid.png",
                 title => "My Plot",
                 xlabel => "radius",
                 ylabel => "wind",
@@ -203,6 +218,12 @@ sub map_fluxon_flow_parallel_master {
     my $round_elapsed = rint($elapsed*10) / 10;
     # print "\n\n\t\tWind calculation took: $round_elapsed(s) with $max_processes cores\n \n";
     print "\n\n\t\tWind Calculation Complete\n\n";
+    if ($n_fail > 0){
+        print "\n\n\t\t$n_fail out of $max_fid failed to converge\n\n";
+    }
+    else{
+        print "\n\n\t\tAll fluxons converged!\n\n";
+    }
     ## Output the Results ##
     # Sort the results by fps
     @results = sort { $a->{fps} <=> $b->{fps} } @results;

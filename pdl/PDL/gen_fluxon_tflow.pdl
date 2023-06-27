@@ -6,22 +6,23 @@ use warnings;
 use PDL::Options;
 $PDL::verbose = 0;
 my $verbose = 0;
+# Flag for plotting while diagnosing things
+my $should_plot = 0;
+
 sub gen_fluxon_tflow {
-    my $fluxon = shift;
-    my $user_options = shift // {};
+    my ($fluxon, $user_options_in) = @_;
+    my $user_options = $user_options_in || {};
 
     # Check if the start and end points of the fluxon are open
     my $is_start_open = ($fluxon->{fc_start}->{label} == -1);
     my $is_end_open = ($fluxon->{fc_end}->{label} == -2);
-    my $transonic_velocity = 0;
 
     # If the fluxon is labeled as a plasmoid, or if both ends are open, return undefined
     return undef if($fluxon->{plasmoid} || ($is_start_open + $is_end_open != 1));
 
-    # Flag for plotting while diagnosing things
-    my $should_plot = 0;
 
     # Define any other required quantities
+    my $transonic_velocity = 0;
     my $initial_temperature = 1e6;
     my $sound_speed = sqrt(2 * 1.381e-23 * $initial_temperature / 0.5 / 1.673e-27) / 1e3;
     my $velocity_increment = 25;
@@ -35,31 +36,38 @@ sub gen_fluxon_tflow {
     if ($verbose) {print "\n\tInitial Lower Bound: $lower_velocity_bound\n";}
 
     # Jump up in large steps to find a transonic solution, updating the lower breeze bound along the way
-    my $search_for_transonic_velocity = 1;
-    my $transonic_velocity_threshold = $lower_velocity_bound;
+
+    my $transonic_velocity_coarse_test = $lower_velocity_bound;
+
     my $iterations = 0;
+
+    my $search_for_transonic_velocity = 1;
     while ($search_for_transonic_velocity) {
-        $lower_velocity_bound = $transonic_velocity_threshold;
-        $transonic_velocity_threshold = $transonic_velocity_threshold + $velocity_increment;
-        ($fluxon_array, $fluxon_radius, $magnetic_field_theta, $magnetic_field_phi) = gen_fluxon_flow($fluxon, {'v0'=>$transonic_velocity_threshold, 'cs'=>$sound_speed});
-        # print "Iteration $iterations: Transonic velocity threshold: $transonic_velocity_threshold\n";
+        $lower_velocity_bound = $transonic_velocity_coarse_test;
+        $transonic_velocity_coarse_test = $transonic_velocity_coarse_test + $velocity_increment;
+
+        ($fluxon_array, $fluxon_radius, $magnetic_field_theta, $magnetic_field_phi) = gen_fluxon_flow($fluxon, {'v0'=>$transonic_velocity_coarse_test, 'cs'=>$sound_speed});
+        # print "Iteration $iterations: Transonic velocity threshold: $transonic_velocity_coarse_test\n";
         $iterations += 1;
+        
         if ($fluxon_array(1,-1) == ($fluxon_array(1,:)->max())) {
             $search_for_transonic_velocity = 0;
-            $upper_velocity_bound = $transonic_velocity_threshold;
+            $upper_velocity_bound = $transonic_velocity_coarse_test;
             if ($verbose) {print "\t\tTransonic velocity found! Range: $lower_velocity_bound to $upper_velocity_bound\n";}
         }
         # Break statement to cutoff wind velocities of unusual size
-        if ($transonic_velocity_threshold > 1000) {last;}
+        if ($transonic_velocity_coarse_test > 1000) {last;}
 
     }
 
     # Hone in on the ideal transonic solution
+    my $transonic_velocity_test = ($lower_velocity_bound + $upper_velocity_bound) / 2;
     my $iteration_count = 0;
+    my $found_trans = 0;
     while ($iteration_count < 10) {
         # Test the mean velocity between the upper (transonic / misbehaved) and lower (breeze) bounds. 
         # Define it as the new upper or lower bound accordingly.
-        my $transonic_velocity_test = ($lower_velocity_bound + $upper_velocity_bound) / 2;
+        $transonic_velocity_test = ($lower_velocity_bound + $upper_velocity_bound) / 2;
         ($fluxon_array, $fluxon_radius, $magnetic_field_theta, $magnetic_field_phi) = gen_fluxon_flow($fluxon, {'v0'=>$transonic_velocity_test, 'cs'=>$sound_speed});
         if ($fluxon_array(1,-1) == ($fluxon_array(1,:)->max())) {
             # This was a successful try! Set the new upper bound to the test velocity.
@@ -69,6 +77,7 @@ sub gen_fluxon_tflow {
                 # If the upper and lower bounds are within 1 km/s of each other, we're done!
                 $transonic_velocity = $transonic_velocity_test;
                 if ($verbose) {print "\t\t\tExact transonic velocity found! $transonic_velocity\n";}
+                $found_trans = 1;
                 last;
             }
         } else {
@@ -80,6 +89,12 @@ sub gen_fluxon_tflow {
         # print "\t\tIteration $iteration_count: $lower_velocity_bound, $transonic_velocity_test, $upper_velocity_bound\n";
     }
 
+    if (not $found_trans){
+        print "\t\t\tTransonic velocity not found! $transonic_velocity_test\n";
+        die (undef, undef, undef, undef);
+        # return ;
+
+    }
     # Generate a wind solution with the final upper limit
     ($fluxon_array, $fluxon_radius, $magnetic_field_theta, $magnetic_field_phi) = gen_fluxon_flow($fluxon, {'v0'=>$transonic_velocity, 'cs'=>$sound_speed});
 
