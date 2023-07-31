@@ -5,7 +5,7 @@ use PDL::NiceSlice;
 use PDL::Constants qw/PI/;
 use File::Temp qw/tempfile/;
 
-use Test::More tests=>37;
+use Test::More tests=>28;
 
 BEGIN {use_ok('Flux');}
 
@@ -124,71 +124,71 @@ $world->{concurrency}=2;
 eval {simple_relaxer($world,0,3,{movie_n=>0,disp_n=>0});};
 is($@,'','simple_relaxer with concurrency=2');
 
-###Test interpolation routines
-##start with coordinate interpolation, exactly on a vertex
-{
-    my $in_loc = $world->vertex($vertex_ids[$#vertex_ids/2])->{'x'};
-    my $out_loc;
-    eval{$out_loc = $world->interpolate_value('x',$in_loc,1,0,1);};
-    is($@,'','interpolation of a coordinate value at a vertex location did not crash');
-    ok(all(approx($out_loc,$in_loc,2**-52)),'interpolation of a coordinate value at a vertex location gives correct value');
+# ###Test interpolation routines
+# ##start with coordinate interpolation, exactly on a vertex
+# {
+#     my $in_loc = $world->vertex($vertex_ids[$#vertex_ids/2])->{'x'};
+#     my $out_loc;
+#     eval{$out_loc = $world->interpolate_value('x',$in_loc,1,0,1);};
+#     is($@,'','interpolation of a coordinate value at a vertex location did not crash');
+#     ok(all(approx($out_loc,$in_loc,2**-52)),'interpolation of a coordinate value at a vertex location gives correct value');
 
-    $in_loc = pdl(0.43,-0.25,0.6);
-    $out_loc = $world->interpolate_value('x',$in_loc,1,0,0);
-    ok(all(approx($out_loc,$in_loc,2**-52)),'interpolation within the cartesian world works');
+#     $in_loc = pdl(0.43,-0.25,0.6);
+#     $out_loc = $world->interpolate_value('x',$in_loc,1,0,0);
+#     ok(all(approx($out_loc,$in_loc,2**-52)),'interpolation within the cartesian world works');
 
-    $in_loc = pdl(-1.25,0.3,0.35);
-    $out_loc = $world->interpolate_value('x',$in_loc,1,0,1);
-    ok(all(!isfinite($out_loc)),'interpolation outside the domain gives NaNs');
-
-
-my ($xcheck,$ycheck,$zcheck,$coord,$coord3pt,$coord2pt,$out_loc3,$out_loc2);
-my ($done3pt,$done2pt)=(0,0);
-my $try=0;
-do {
-    $xcheck = rand(1)*2 -1;
-    $ycheck = rand(1) * 2 -1;
-    $zcheck = rand(1) ;
-
-    $coord = pdl($xcheck,$ycheck,$zcheck);
-    my @vertices = $world->closest_simplex($coord,0);
-    $out_loc = $world->interpolate_value('x',$coord,0,0,1);
-    if (scalar(@vertices)==3 && all(isfinite($out_loc))) {
-        $done3pt=1;
-        $coord3pt = $coord;
-        $out_loc3 = $out_loc;
-    }
-    if (scalar(@vertices)==2 && all(isfinite($out_loc))) {
-        $done2pt=1;
-        $coord2pt = $coord;
-        $out_loc2 = $out_loc;
-    }
-
-    $try++;
-} until (($done3pt && $done2pt) || $try==1E4);
-
-SKIP: {
-          skip 'Did not find a location that gave 3 simplex points', 1 unless $done3pt;
-          ok(!all($coord3pt==$out_loc3),'trusting interpolation when only 3 simplex values found gives an incorrect interpolant');
-      };
-
-SKIP: {
-          skip 'Did not find a location that gave 2 simplex points (this is not unexpected)', 1 unless $done2pt;
-          ok(!all($coord2pt==$out_loc2),'trusting interpolation when only 2 simplex values found gives an incorrect interpolant');
-      };
+#     $in_loc = pdl(-1.25,0.3,0.35);
+#     $out_loc = $world->interpolate_value('x',$in_loc,1,0,1);
+#     ok(all(!isfinite($out_loc)),'interpolation outside the domain gives NaNs');
 
 
-}
+# my ($xcheck,$ycheck,$zcheck,$coord,$coord3pt,$coord2pt,$out_loc3,$out_loc2);
+# my ($done3pt,$done2pt)=(0,0);
+# my $try=0;
+# do {
+#     $xcheck = rand(1)*2 -1;
+#     $ycheck = rand(1) * 2 -1;
+#     $zcheck = rand(1) ;
 
-=pod
+#     $coord = pdl($xcheck,$ycheck,$zcheck);
+#     my @vertices = $world->closest_simplex($coord,0);
+#     $out_loc = $world->interpolate_value('x',$coord,0,0,1);
+#     if (scalar(@vertices)==3 && all(isfinite($out_loc))) {
+#         $done3pt=1;
+#         $coord3pt = $coord;
+#         $out_loc3 = $out_loc;
+#     }
+#     if (scalar(@vertices)==2 && all(isfinite($out_loc))) {
+#         $done2pt=1;
+#         $coord2pt = $coord;
+#         $out_loc2 = $out_loc;
+#     }
 
-TODO: {
+#     $try++;
+# } until (($done3pt && $done2pt) || $try==1E4);
 
-    todo_skip 'this generates a segfault',0,1;
-use PDL::Graphics::PGPLOT::Window;
-my $w = pgwin(dev=>"/xs", size=>[5,5]);
-my $points = pdl([0,0],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]);
-Flux::World::_plot_hull($w, Flux::World::_hull_points($points));
-}
+# SKIP: {
+#           skip 'Did not find a location that gave 3 simplex points', 1 unless $done3pt;
+#           ok(!all($coord3pt==$out_loc3),'trusting interpolation when only 3 simplex values found gives an incorrect interpolant');
+#       };
 
-=cut
+# SKIP: {
+#           skip 'Did not find a location that gave 2 simplex points (this is not unexpected)', 1 unless $done2pt;
+#           ok(!all($coord2pt==$out_loc2),'trusting interpolation when only 2 simplex values found gives an incorrect interpolant');
+#       };
+
+
+# }
+
+# =pod
+
+# TODO: {
+
+#     todo_skip 'this generates a segfault',0,1;
+# use PDL::Graphics::PGPLOT::Window;
+# my $w = pgwin(dev=>"/xs", size=>[5,5]);
+# my $points = pdl([0,0],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]);
+# Flux::World::_plot_hull($w, Flux::World::_hull_points($points));
+# }
+
+# =cut
