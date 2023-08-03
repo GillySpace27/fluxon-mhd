@@ -2,7 +2,18 @@ use warnings;
 use PDL::AutoLoader;
 use PDL;
 use pdl_pipe_helper;
+use PDL::Graphics::Gnuplot;
 
+
+sub plot_world_basic{
+    ($world, $out_path, $range) = @_;
+
+    print "** Rendering $out_path...";
+    my $window =   gpwin('pngcairo',size=>[9,9],dashed=>0, output=> $out_path );
+    $world->render({'window'=>$window, range=>$range});
+    $window = null;
+    print "Done!\n\n";
+}
 
 sub plot_worlds{
     our ($this_world_orig, $this_world_relaxed, $do_interactive, $do_png, $full_world_path, $datdir, $batch_name, $CR, $N_actual, $nwant, $lim, $lim2, $stepnum) = @_;

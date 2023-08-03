@@ -1,0 +1,74 @@
+use warnings;
+use PDL::Transform;
+use PDL::NiceSlice;
+use PDL::AutoLoader;
+use PDL;
+use File::Path;
+use Flux;
+
+$base_dir = "/Users/cgilbert/vscode/fluxons";
+$extra_dir = "$base_dir/fluxon-extra";
+$pipe_dir = "$base_dir/fluxon-mhd/flux-pipe";
+$plot_dir = "$pipe_dir/plotting";
+$pdl_dir = "$base_dir/fluxon-mhd/pdl/PDL";
+
+push(@PDLLIB,"+$pdl_dir");
+push(@PDLLIB, "+$extra_dir");
+push(@PDLLIB, "+$pipe_dir");
+push(@PDLLIB, "+$plot_dir");
+
+push(@INC, "$extra_dir");
+push(@INC, "$pipe_dir");
+push(@INC, "$pdl_dir");
+push(@INC, "$plot_dir");
+
+use sphere_tile_gilly;
+use relax_pfss_world;
+use plot_worlds;
+
+$num_footpoints = 250;
+$num_radial_points = 10;
+
+$do_steps = 600;
+$relax_threshold = 0.1;
+$max_cycles = 10;
+$name = "test1";
+$lim = 10;
+$range = [-$lim, $lim, -$lim, $lim, -$lim, $lim];
+
+# # RUN
+# Make the radial monoworld
+($monoworld, $full_world_path) = sphere_tile($num_footpoints, $num_radial_points, $name);   
+
+# Plot the original world
+$orig_path = $full_world_path;
+substr($orig_path, -5)="_orig.png";
+plot_world_basic($monoworld, $orig_path, $range);
+
+# Relax the monoworld
+$relaxed_world = relax_basic($monoworld, $do_steps, $relax_threshold, $max_cycles);
+
+# Save the relaxed world
+$out_path = $full_world_path;
+substr($out_path, -5)="_relaxed_s$stepnum.flux";
+save_world($relaxed_world, $out_path);
+
+# Plot the relaxed world
+substr($out_path, -5)=".png";
+plot_world_basic($relaxed_world, $out_path, $range);
+    
+# Determine fluxon locations
+my @fluxons = $relaxed_world->fluxons;
+$the_dir = dirname($full_world_path);
+## print($the_dir);
+$out_fr = $the_dir . "/fluxon_radial.dat";
+## print("Writing fluxon locations to " . $out_fr);
+map_fluxon_fr($out_fr, \@fluxons);
+
+$pythondir = "/opt/homebrew/anaconda3/envs/fluxArm/bin/python3";
+system("$pythondir ../fluxon-mhd/flux-pipe/plotting/plot_force_test.py") == 0 or (die "Python script returned error $?", exit);
+
+
+print "Program Complete!";
+
+1;
