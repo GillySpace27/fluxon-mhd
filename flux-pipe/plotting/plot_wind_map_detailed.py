@@ -14,8 +14,6 @@ import os.path as path
 from scipy.interpolate import griddata
 
 import py_plot_helper
-# from py_plot_helper import add_pipedir
-# add_pipedir()
 
 from py_pipe_helper import load_fits_magnetogram, load_magnetogram_params, shorten_path
 from plot_fieldmap import magnet_plot
@@ -141,6 +139,7 @@ def hex_plot(ph1_clean, th1_clean, vel1_clean, ax=None, nx=20, vmin=400, vmax=80
         else:
             print("\n\t\tMaking Contour Plot...", end="")
     fig, hex_ax = get_ax(ax)
+
     ## Plot the Interp. data
     # Define the x-boundaries of the domain
     x_min = 0
@@ -186,29 +185,12 @@ def hex_plot(ph1_clean, th1_clean, vel1_clean, ax=None, nx=20, vmin=400, vmax=80
         print("Done!")
         return contour1
 
-    # return
-    # Add an axes for the colorbar
-    # cbar_ax = fig.add_axes([0.88, 0.38, 0.01, 0.3])
-
-    # Add a colorbar to the figure
-    # cbar = fig.colorbar(hex1, cax=cbar_ax, extend="max")
-    # cbar.cmap.set_over('lightgreen')
-    # cbar.set_label("Interp. Wind Speed [km/s]")
-    # cbar.set_clim(vmin, vmax)
-
     if do_print_top: print("Success!")
-
-
-
-    # fig.colorbar(hex1, ax=hex_ax, shrink=0.75).set_label("Interp. Wind Speed [km/s]")
-
 
 
 ## CODE STARTS HERE
 
 if __name__ == "__main__":
-
-
 
     # create the argument parser
     parser = argparse.ArgumentParser(description='This script plots the expansion factor of the given radial_fr.dat')
@@ -224,13 +206,11 @@ if __name__ == "__main__":
     batch = args.batch
     interp = args.interp
     dat_dir = args.dat_dir
-    # batch = "fluxon_HQ_2000_2"
 
     # print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
     # print(f"(py) Plotting Solar Wind Maps for CR{args.cr}\n")
     # print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n")
 
-    # print(f"INTERP: {interp}")
     # Load the magnetogram parameters
     (hdr, cr, fname, adapt, doplot, reduce) = load_magnetogram_params(dat_dir)
     CR = args.cr or cr

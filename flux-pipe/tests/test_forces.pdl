@@ -7,30 +7,30 @@ use File::Path;
 use Flux;
 
 $base_dir = "/Users/cgilbert/vscode/fluxons";
-$extra_dir = "$base_dir/fluxon-extra";
-$pipe_dir = "$base_dir/fluxon-mhd/flux-pipe";
-$plot_dir = "$pipe_dir/plotting";
-$pdl_dir = "$base_dir/fluxon-mhd/pdl/PDL";
-
+$extra_dir="$base_dir/fluxon-extra/";
+$pdl_dir = "$base_dir/fluxon-mhd/pdl/PDL/";
+$pipe_dir ="$base_dir/fluxon-mhd/flux-pipe";
+$plot_dir = "$pipe_dir/plotting/";
 push(@PDLLIB,"+$pdl_dir");
 push(@PDLLIB, "+$extra_dir");
 push(@PDLLIB, "+$pipe_dir");
 push(@PDLLIB, "+$plot_dir");
 
-push(@INC, "$extra_dir");
-push(@INC, "$pipe_dir");
-push(@INC, "$pdl_dir");
-push(@INC, "$plot_dir");
+push(@INC, $extra_dir);
+push(@INC, $pipe_dir);
+push(@INC, $pdl_dir);
+push(@INC, $plot_dir);
 
-use sphere_tile_gilly;
+# foreach my $inc (@INC) {
+#     print "$inc\n";
+# }
 use relax_pfss_world;
+use sphere_tile_gilly;
 use plot_worlds;
-
 $num_footpoints = 250;
 $num_radial_points = 10;
-
-$do_steps = 600;
-$relax_threshold = 0.1;
+$do_steps = 1000;
+$relax_threshold = 10.;
 $max_cycles = 10;
 $name = "test1";
 $lim = 10;
@@ -39,6 +39,9 @@ $range = [-$lim, $lim, -$lim, $lim, -$lim, $lim];
 # # RUN
 # Make the radial monoworld
 ($monoworld, $full_world_path) = sphere_tile($num_footpoints, $num_radial_points, $name);   
+# use Class::Inspector;
+# my $methods = Class::Inspector->methods(ref($monoworld), 'full', 'public');
+
 
 # Plot the original world
 $orig_path = $full_world_path;
@@ -46,7 +49,9 @@ substr($orig_path, -5)="_orig.png";
 plot_world_basic($monoworld, $orig_path, $range);
 
 # Relax the monoworld
-$relaxed_world = relax_basic($monoworld, $do_steps, $relax_threshold, $max_cycles);
+$new_forces = 1;
+$relaxed_world = relax_basic($monoworld, $do_steps, $relax_threshold, $max_cycles, $new_forces);
+
 
 # Save the relaxed world
 $out_path = $full_world_path;
@@ -57,18 +62,30 @@ save_world($relaxed_world, $out_path);
 substr($out_path, -5)=".png";
 plot_world_basic($relaxed_world, $out_path, $range);
     
-# Determine fluxon locations
-my @fluxons = $relaxed_world->fluxons;
+@fluxons = $relaxed_world->fluxons;
+## print(scalar($relaxed_world->{fluxons}))
+
+## Determine fluxon locations
+## my @forces = @{$relaxed_world->{forces}}; 
+## my @fluxons = @{$relaxed_world->{fluxons}}; 
+## my @fluxons = $relaxed_world->fluxons;
+print "There are " . scalar(@fluxons) . " fluxons";
+
 $the_dir = dirname($full_world_path);
 ## print($the_dir);
-$out_fr = $the_dir . "/fluxon_radial.dat";
-## print("Writing fluxon locations to " . $out_fr);
+if ($new_forces){
+    $out_fr = $the_dir . "/fluxon_radial_new.dat";
+} else {
+    $out_fr = $the_dir . "/fluxon_radial.dat";
+}
+print("Writing fluxon locations to " . $out_fr);
 map_fluxon_fr($out_fr, \@fluxons);
-
+print scalar(@fluxons) . " fluxons written";
 $pythondir = "/opt/homebrew/anaconda3/envs/fluxArm/bin/python3";
-system("$pythondir ../fluxon-mhd/flux-pipe/plotting/plot_force_test.py") == 0 or (die "Python script returned error $?", exit);
+$pyscript = "/Users/cgilbert/vscode/fluxons/fluxon-mhd/flux-pipe/plotting/plot_force_test.py";
+system("$pythondir $pyscript") == 0 or (die "Python script returned error $?", exit);
 
 
-print "Program Complete!";
+## print "Program Complete!";
 
 1;

@@ -11,7 +11,7 @@ import argparse
 import os.path
 
 
-def get_fluxon_points(filename):
+def get_fluxon_points(filename, low=0, high=-1):
     # Load the dat file
     arr = np.loadtxt(filename).T
     nfluxon = int(arr[0,:].max())
@@ -23,21 +23,26 @@ def get_fluxon_points(filename):
     th1 = np.zeros(nfluxon)
     ph1 = np.zeros(nfluxon)
     a1  = np.zeros(nfluxon)
+    r0  = np.zeros(nfluxon)
+    r1  = np.zeros(nfluxon)
 
     # Fill the arrays
     for i in np.arange(0, nfluxon):
         floc = np.where(arr[0,:] == i)[0]
 
-        th0[i] = -1 * arr[5, floc[0]] + np.pi/2
-        th1[i] = -1 * arr[5, floc[-1]] + np.pi/2
+        r0[i] = -1 * arr[4, floc[low]] + np.pi/2
+        r1[i] = -1 * arr[4, floc[high]] + np.pi/2
 
-        ph0[i] = arr[6, floc[0]] + np.pi
-        ph1[i] = arr[6, floc[-1]] + np.pi
+        th0[i] = -1 * arr[5, floc[low]] + np.pi/2
+        th1[i] = -1 * arr[5, floc[high]] + np.pi/2
 
-        a0[i] = arr[7, floc[0]]
-        a1[i] = arr[7, floc[-1]]
+        ph0[i] = arr[6, floc[low]] + np.pi
+        ph1[i] = arr[6, floc[high]] + np.pi
 
-    return th0, ph0, a0, th1, ph1, a1, nfluxon
+        a0[i] = arr[7, floc[low]]
+        a1[i] = arr[7, floc[high]]
+
+    return r0, r1, th0, ph0, a0, th1, ph1, a1, nfluxon
 
 if __name__ == "__main__":
 
@@ -68,7 +73,7 @@ if __name__ == "__main__":
     # print(filename)
 
 
-    th0, ph0, a0, th1, ph1, a1, nfluxon = get_fluxon_points(filename)
+    r0, r1, th0, ph0, a0, th1, ph1, a1, nfluxon = get_fluxon_points(filename)
     # a1[np.where(a1 > 1e21)] = 0
 
 

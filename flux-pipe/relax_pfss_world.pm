@@ -251,11 +251,14 @@ sub skip_relax{
 
 sub relax_basic {
     # my ($world_out_dir, $full_world_path, $do_relax, $do_steps, $relax_threshold, $max_cycles, $timefile, $n_fluxons_wanted, $N_actual, $datdir, $batch_name, $CR) = @_;     
-    my ($this_world_relaxed, $do_steps, $relax_threshold, $max_cycles) = @_;   
+    my ($this_world_relaxed, $do_steps, $relax_threshold, $max_cycles, $new_forces) = @_;   
 
     $this_world_relaxed->{concurrency} = 12;
-    $this_world_relaxed->forces('f_pressure_equi2b', 'f_curvature', 'f_vertex4', 'b_eqa'); # OLD
-    # $this_world_relaxed->forces('b_eqa', 'f_p_eqa_perp', 'f_curv_hm', 'f_vert4'); # NEW
+    if ($new_forces){
+        $this_world_relaxed->forces('b_eqa', 'f_p_eqa_perp', 'f_curv_hm', 'f_vert4'); # NEW
+    }else {
+        $this_world_relaxed->forces('f_pressure_equi2b', 'f_curvature', 'f_vertex4', 'b_eqa'); # OLD
+    }
     # Forces:
         # Update magnetic field, 
         # perpendicular magnetic pressure force,
@@ -274,7 +277,7 @@ sub relax_basic {
     my $N_curvefix = 0;
     my $PI = 3.1415926535897932384626433832795;
 
-    my $use_fix_factors = 0;
+    my $use_fix_factors = 1;
     my $prox_factor = 1.0; # scale factor
     my $curve_factor = 20 * ($PI/180); # degrees to radians
     my $curve_factor_low = 5.0 * ($PI/180); # degrees to radians

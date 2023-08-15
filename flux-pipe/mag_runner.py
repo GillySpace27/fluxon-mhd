@@ -6,10 +6,10 @@ import py_pipe_helper as ph
 
 
 flux_pipe_dir = "/Users/cgilbert/vscode/fluxon-mhd/flux-pipe/"
-batch_name = "fix_prox_curve3"
+batch_name = "test_22"
 # rotations = [2160, 2193, 2219, 2231]
 rotations = [2193]
-do_flux = [1000] #, 2000, 3000, 4000, 5000, 6000, 8000, 10000]
+do_flux = [500] #, 2000, 3000, 4000, 5000, 6000, 8000, 10000]
 do_survey = True # run the fluxon analysis on a set of fluxon numbers and/or rotations
 
 plot_only = 0 # skip everything except the wind plotting at the end
