@@ -38,6 +38,6 @@ cpan Math::RungeKutta
 - User directory (~/lib/) FLUX compilation
 
 export PL_PREFIX='/Users/clowder/perl5'
-export FL_PREFIX='/Users/clowder/lib'
+export fl_prefix='/Users/clowder/lib'
 
 Make everything

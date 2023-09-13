@@ -1,3 +1,8 @@
+use PDL;
+use PDL::NiceSlice;
+use warnings;
+
+
 
 =head1 NAME
 
@@ -7,7 +12,6 @@ get_hilbert_footpoints - Traces Magnetogram to get Footpoints using a Hilbert Cu
 
 # package get_hilbert_footpoints;
 
-use warnings;
 
 =head1 SYNOPSIS
 
@@ -77,13 +81,31 @@ L<pdl_pipe_helper>, L<fluxon_placement_hilbert>, L<rfits>, L<wcols>, L<rcols>
 =cut
 
 
+use pdl_pipe_helper qw(shorten_path);
+
 sub get_hilbert_footpoints{
     my ($flocdir, $flocfile, $magfile, $n_fluxons_wanted, $process_magnetogram) = @_;
-    use pdl_pipe_helper;
+
+
+    @PDL_INC = @INC;
+    @PDLLIB = @INC;
+    # print "\n\nINC has:\n ";
+    # print map { " $_\n" } @INC;
+    # print "--------------------------\n";
+
+    # print "\nPDL_INC has:\n ";
+    # print map { " $_\n" } @PDL_INC;
+    # print "--------------------------\n";
+
+    # print "\nPDLLIB has:\n ";
+    # print map { " $_\n" } @PDLLIB;
+    # print "--------------------------\n\n";
+
 
     print "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n";
     print "(pdl) Tracing Magnetogram to get $n_fluxons_wanted Footpoints\n";
     print "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n";
+    # use fluxon_placement_hilbert;
 
     my $no_floc = 0;
     my $floc = 0;

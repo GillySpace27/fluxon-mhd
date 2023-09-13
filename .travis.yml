@@ -19,7 +19,7 @@ before_install:
 - cpanm Alien::Gnuplot || { cat /home/travis/.cpanm/work/*.*/build.log && 1 ; }
 - cpanm PDL::Graphics::Gnuplot || { cat /home/travis/.cpanm/work/*.*/build.log && 1 ; }
 install:
-- export FL_PREFIX=~
+- export fl_prefix=~
 - make libbuild
 - make libinstall
 script:

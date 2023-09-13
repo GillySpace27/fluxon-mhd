@@ -17,7 +17,7 @@ Here's the path to installing FLUX:
 - Set the primary environment variables -------------------------------------------------------
 
     export PL_PREFIX='absolute/path/to/perl5'           #example: '/Users/<username>/perl5'
-    export FL_PREFIX='absolute/path/to/fluxon-mhd'  #example: '/Users/<username>/fluxons/fluxon-mhd'
+    export fl_prefix='absolute/path/to/fluxon-mhd'  #example: '/Users/<username>/fluxons/fluxon-mhd'
 
 - In the perl directory, install PDL and its dependencies --------------------------------------
 
@@ -31,7 +31,7 @@ Here's the path to installing FLUX:
     cpan Math::RungeKutta
 
 
-- Finally, in the $FL_PREFIX directory, run
+- Finally, in the $fl_prefix directory, run
 
     make everything
 
@@ -58,7 +58,7 @@ scratch
     $PDL::AutoLoader::Rescan=1;
 
     # Function to populate INC arrays
-    # based on the FL_PREFIX environment variable
-    require "$ENV{'FL_PREFIX'}/.perldlrc";
+    # based on the fl_prefix environment variable
+    require "$ENV{'fl_prefix'}/.perldlrc";
 
     1;

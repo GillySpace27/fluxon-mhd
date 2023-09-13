@@ -36,7 +36,7 @@ There are two components to FLUX: a C simulation library (libflux.a) and a Perl 
 
 You should declare up to two environment variables, which are only needed for build and installation:
 
-FL_PREFIX (required, defaults to /usr/local):
+fl_prefix (required, defaults to /usr/local):
     Where the FLUX simulation library and include files should be installed.
 
 PL_PREFIX (optional, no default):
@@ -46,8 +46,8 @@ After installation, some autoloading routines will be installed for you.  See th
 
 
 0) The zeroth line exports the environment variables you have already declared.
-1) The first line builds the simulation library. A copy of the library and include files will be installed into a directory named 'sandbox', so if you use that for the $FL_PREFIX, then nothing will be installed system wide. This may be good for testing.
-2) The second line installs libflux.a and some header files into $FL_PREFIX/lib and $FL_PREFIX/include/flux, respectively.
+1) The first line builds the simulation library. A copy of the library and include files will be installed into a directory named 'sandbox', so if you use that for the $fl_prefix, then nothing will be installed system wide. This may be good for testing.
+2) The second line installs libflux.a and some header files into $fl_prefix/lib and $fl_prefix/include/flux, respectively.
 3) The third line builds the Perl module (and prepares it to install in the location given by $PL_PREFIX).
 4) The fourth line runs the test suite.
 5) The fifth line installs Flux.pm, etc.
@@ -55,24 +55,24 @@ After installation, some autoloading routines will be installed for you.  See th
 
 Note the 'sudo' on lines 2 and [if required based on PL_PREFIX] 4
 
-$ export FL_PREFIX PL_PREFIX
+$ export fl_prefix PL_PREFIX
 $ make libbuild
 $ sudo make libinstall
 $ make pdlbuild
 $ make pdltest
 $ [sudo] make pdlinstall
-$ export -n FL_PREFIX PL_PREFIX
+$ export -n fl_prefix PL_PREFIX
 
 IFF both the library and the module are going to be installed in root-owned or user-owned locations, you can shortcut the above with
 
-$ export PL_PREFIX FL_PREFIX
+$ export PL_PREFIX fl_prefix
 $ [sudo] make everything
-$ export -n FL_PREFIX PL_PREFIX
+$ export -n fl_prefix PL_PREFIX
 
 for example, to install everything into your home directory /home/user/local/lib, /home/user/local/include, etc., you could do (making sure to substitute the user home directory path, without tildes):
 
 $ export PL_PREFIX='/home/user/local'
-$ export FL_PREFIX='/home/user/local'
+$ export fl_prefix='/home/user/local'
 $ make everything
 
 --------
@@ -81,22 +81,22 @@ This is the FLUX top-level directory.
 
 Subdirectories include:
         lib -- the central libflux.a core simulation library
-		    (this gets installed into $FL_PREFIX/lib/)
+		    (this gets installed into $fl_prefix/lib/)
 
 	doc -- some docs (deprecated; see https://github.com/d-lamb/fluxon-mhd/wiki
 		for more up-to-date information.)
 
 	include -- 'c' header files
-	           (these get installed into $FL_PREFIX/include/flux/)
+	           (these get installed into $fl_prefix/include/flux/)
 
         pdl -- PDL glue code and perl modules
 
 	pdl/PDL -- PDL autoload subroutines
 
   py -- Python visualization and analysis tools
-  
+
 --------
-  
+
 RELEASE NOTES FOR v2.3 (26-May-2023):
   - Updated for compatibility with newer versions of PDL
   - Organization of solar wind processing codes

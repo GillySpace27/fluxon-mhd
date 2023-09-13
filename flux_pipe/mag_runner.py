@@ -48,15 +48,15 @@ import os
 from tqdm import tqdm
 # import py_pipe_helper as ph
 
-flux_dir = os.environ.get("FL_PREFIX")
+flux_dir = os.environ.get("fl_prefix")
 chdir(flux_dir)
 
-pdl_run_script_path = f"{flux_dir}/flux-pipe/magnetogram2wind.pdl"
+pdl_run_script_path = f"{flux_dir}/flux_pipe/magnetogram2wind.pdl"
 print(pdl_run_script_path, "\n\n\n\n")
 
 
-batch_name = "new_test"
-rotations = [2108]  #  [2160, 2193, 2219, 2231]
+batch_name = "leo"
+rotations = [2110]  #  [2160, 2193, 2219, 2231]
 do_flux = [1000]  # , 2000, 3000, 4000, 5000, 6000, 8000, 10000]
 
 # Options

@@ -6,14 +6,14 @@
 # the Gnu Public License, version 2.  You should have received a copy
 # of the license with this software, in the file COPYING to be found
 # in the top level directory of the distribution.  You may obtain
-# additional copies of the license via http://www.gnu.org or by 
+# additional copies of the license via http://www.gnu.org or by
 # writing to the Free Software Foundation, 59 Temple Place - Suite 330
 # Boston, MA 02111-1307 USA.
 #
 
 INCLUDE_DIR = ../include
 ID = $(INCLUDE_DIR)
-FL_PREFIX ?= /usr/local
+fl_prefix ?= /usr/local
 SANDBOX = ../sandbox
 
 # DFLAGS = -DUSE_DEBUGGING_MALLOC
@@ -44,11 +44,11 @@ libflux.a: $(MODULES) $(HEADERS) Makefile
 	install $(ID)/*.h $(SANDBOX)/include/flux
 
 install: $(HEADERS) libflux.a
-	install -d $(FL_PREFIX)/lib
-	install libflux.a $(FL_PREFIX)/lib
-#	ranlib $(FL_PREFIX)/lib/libflux.a
-	install -d $(FL_PREFIX)/include/flux/
-	install $(ID)/*.h $(FL_PREFIX)/include/flux/
+	install -d $(fl_prefix)/lib
+	install libflux.a $(fl_prefix)/lib
+#	ranlib $(fl_prefix)/lib/libflux.a
+	install -d $(fl_prefix)/include/flux/
+	install $(ID)/*.h $(fl_prefix)/include/flux/
 
 lib: libflux.a
 	echo "libflux.a is now up-to-date"

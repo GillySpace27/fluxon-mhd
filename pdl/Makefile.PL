@@ -2,7 +2,7 @@ use ExtUtils::MakeMaker;
 use File::ShareDir::Install;
 
 
-# Find the pdlcore.h and pdl.h include files 
+# Find the pdlcore.h and pdl.h include files
 @inc = ();
 {
 
@@ -16,9 +16,9 @@ use File::ShareDir::Install;
   }
   print STDERR "###########\nWARNING: Flux could not find pdl.h\n#########\n" unless @inc;
 }
-push(@inc, ($ENV{FL_PREFIX} // "/usr/local") . "/include");
+push(@inc, ($ENV{fl_prefix} // "/usr/local") . "/include");
 $inc = join(" ",map { "-I$_" } @inc);
-$libs = '-L' . ($ENV{FL_PREFIX} // '/usr/local') . '/lib -lflux';
+$libs = '-L' . ($ENV{fl_prefix} // '/usr/local') . '/lib -lflux';
 
 #### Check for clang and make ccflags accordingly.
 use Config;

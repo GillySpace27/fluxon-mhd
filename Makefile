@@ -4,18 +4,18 @@
 # This would be much better implemented using automake but I'm too lazy
 # to figure it out -- CED 18-Aug-2004
 
-FL_PREFIX ?= /usr/local
-export FL_PREFIX
+fl_prefix ?= /usr/local
+export fl_prefix
 
 everything: libbuild install
 
 install: libinstall pdlbuild pdltest pdlinstall
 
 libbuild:
-	/bin/sh -c 'cd lib; FL_PREFIX=$(FL_PREFIX) make';
+	/bin/sh -c 'cd lib; fl_prefix=$(fl_prefix) make';
 
 libinstall: libbuild
-	/bin/sh -c 'cd lib; FL_PREFIX=$(FL_PREFIX) make install';
+	/bin/sh -c 'cd lib; fl_prefix=$(fl_prefix) make install';
 
 pdlMakefile:
 	/bin/sh -c 'if [ -n "$(PL_PREFIX)" ]; then echo "\n\nWill install Flux perl modules into $(PL_PREFIX). Make sure this is in your @INC. See README.\n\n"; else echo "INFO: PL_PREFIX is not defined (this is probably OK)."; fi'; \
@@ -44,4 +44,4 @@ realclean: clean
 	rm -rf sandbox
 
 uninstall:
-	rm -r $(FL_PREFIX)/lib/libflux.a $(FL_PREFIX)/include/flux ;
+	rm -r $(fl_prefix)/lib/libflux.a $(fl_prefix)/include/flux ;

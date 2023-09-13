@@ -1,7 +1,7 @@
 use ExtUtils::MakeMaker;
 use Config;
 
-# Find the pdlcore.h and pdl.h include files 
+# Find the pdlcore.h and pdl.h include files
 @inc = ();
 {
 
@@ -20,7 +20,7 @@ use Config;
 WriteMakefile( NAME => 'Flux::Core',
 	       INC=> $inc,
 	       CCFLAGS=> $ccflags,
-	       LIBS=>$libs,#"-L$ENV{FL_PREFIX}/lib -lflux",
-#	       OBJECT => '$(BASEEXT)$(OBJ_EXT) ' . '../../../lib/libflux.a' #($ENV{FL_PREFIX} // '/usr/local') . '/lib/libflux.a'
+	       LIBS=>$libs,#"-L$ENV{fl_prefix}/lib -lflux",
+#	       OBJECT => '$(BASEEXT)$(OBJ_EXT) ' . '../../../lib/libflux.a' #($ENV{fl_prefix} // '/usr/local') . '/lib/libflux.a'
 	       );
 
