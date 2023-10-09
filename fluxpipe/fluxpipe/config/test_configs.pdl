@@ -1,0 +1,26 @@
+# # Makes sure the current directory is always in the path
+use FindBin qw($RealBin);
+use lib $RealBin;
+
+use pdl_helper;
+my $verb = 0;
+
+# print_hash($configs);
+# if($verb){
+#     print_hash($vars);
+# }
+#     print_hash($envs);
+
+
+my ($configs, $vars, $envs) = initialize_all($verb);
+# print $envs;
+print "\n";
+
+print $configs->{'section_name'};
+print "\n";
+print $vars->{'test_var'};
+print "\n";
+print $envs->{"fl_prefix"};
+print "\n\n";
+
+1;
