@@ -42,10 +42,20 @@ This is already depricated because all of these steps have been moved into the m
 
 #### Install Homebrew and Packages: ([https://brew.sh/](https://brew.sh/))) ---------------
 
-- **To get Homebrew, use:**
+- **To get Homebrew, if you have root access you can use:**
   ``% /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"``
+
+  - If you don't have root access, try this:
+    - **Manually Download and Install** :
+      ``git clone https://github.com/Homebrew/brew.git ~/mybrew``
+    - **Update Your PATH** : Once installed, you'll want to add the `bin` directory within your custom location to your `PATH`. For our example:
+      ``echo 'export PATH="$HOME/mybrew/bin:$PATH"' >> ~/.bashrc``
+    - So**urce Your Shell Configuration** :
+      ``source ~/.bashrc ``
+      If you're using a different shell, replace `~/.bashrc` with the appropriate configuration file, such as `~/.zshrc`.
 - **Install packages**
-  ``% brew install gnuplot``
+  ``% brew install svn``
+- ``% brew install gnuplot``
   ``% brew install fftw``
 
 #### Install Perl -------------------------------------------

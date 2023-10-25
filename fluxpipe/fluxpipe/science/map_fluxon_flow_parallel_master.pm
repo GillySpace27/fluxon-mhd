@@ -105,6 +105,7 @@ sub map_fluxon_flow_parallel_master {
     my $do_plot_charts = 0;
     # my $chartpath = "/Users/cgilbert/vscode/fluxons/Fluxon-Scripts-Gilly/fluxons/profiles/";
 
+
     # Count the number of open and closed fluxons
     my $n_closed = 0;
     my @open_inds = ();
@@ -157,22 +158,9 @@ sub map_fluxon_flow_parallel_master {
         }
     });
 
-    #     # create chart object
-    # my $chart = Chart::Gnuplot->new(
-    #     output => "/Users/cgilbert/vscode/Fluxon-Scripts-Gilly/this_line_all.png",
-    #     title => "My Plot",
-    #     xlabel => "radius",
-    #     ylabel => "wind",
-    # );
-
-
-
-
     my $n_tot = scalar(@fluxons);
     my $n_act = 2*($n_tot - $n_open) + $n_open;
     print "\n\t\tRunning with $max_processes Cores on $n_open open Fluxons out of $n_tot total Fluxons from $n_act footpoints!\n\n\t\tBeginning Calculation...\n\n";
-
-
 
     $PDL::verbose = 0;
     no warnings;
@@ -195,44 +183,6 @@ sub map_fluxon_flow_parallel_master {
         # # Find the transonic wind solution
         (my $farr, my $fr, my $bth, my $bph) = gen_fluxon_tflow($me);
 
-
-        # if ($do_plot_charts) {
-        #     my @rr =  $farr->( 0 , : )->list;
-        #     my @ww =  $farr->( 1 , : )->list;
-        #     # if $chartpath does not exist then make it
-        #     if ( ! -d $chartpath ) {
-        #         make_path($chartpath);
-        #     }
-
-        #         # create chart object
-        #     my $chart = Chart::Gnuplot->new(
-        #         output => $chartpath . "this_line_op$n_open\_$fid.png",
-        #         title => "My Plot",
-        #         xlabel => "radius",
-        #         ylabel => "wind",
-        #         bg => "white",
-        #         logscale => "xy",  # set both x and y axes to logarithmic scale
-        #     );
-
-        #     # define and plot data set
-        #     my $dataSet = Chart::Gnuplot::DataSet->new(
-        #         xdata => \@rr,
-        #         ydata => \@ww,
-        #         style => "lines",
-        #     );
-
-        #     # # create a data set for the horizontal line
-        #     # my $horizontalLine = Chart::Gnuplot::DataSet->new(
-        #     #     xdata => [$rr[0], $rr[-1]],  # x-values from the start to the end of your data
-        #     #     ydata => [$sound_speed, $sound_speed],  # constant y-value
-        #     #     style => "lines",
-        #     #     linetype => "dashed",  # set line type to dashed
-        #     # );
-
-        #     # plot the horizontal line
-        #     $chart->plot2d($dataSet);
-        #     # $chart->plot2d($dataSet, $horizontalLine);
-        # }
 
         ## Report the Results ####
         # Create a result hash
