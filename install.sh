@@ -126,7 +126,11 @@ say "Using $perl ($("$perl" -e 'printf "%vd", $^V'))"
 
 want=$(missing)
 # Ubuntu 22.04's Alien::Gnuplot fails when the script comes from a pipe, which is how fluxpype runs scene relaxations.
-[ "$(echo 'eval { require Alien::Gnuplot }; print $@ ? "no" : "yes"' | PERL5LIB="$prefix/lib/perl5" "$perl" - 2>/dev/null)" = yes ] \
+piped() { # does a several-line script on standard input load module $2 in Perl $1?
+  printf 'use strict; use warnings;\nuse PDL; use %s;\nuse JSON::PP; use Digest::SHA;\nmy $x = 1;\nprint "ok\\n";\n' "$2" \
+    | PERL5LIB="$prefix/lib/perl5" "$1" - 2>> "$log" | grep '^ok' >/dev/null
+}
+piped "$perl" Alien::Gnuplot \
   || case " $want" in *" PDL::Graphics::Gnuplot "*) ;; *) want="Alien::Gnuplot $want" ;; esac
 if [ -n "$want" ]; then
   cpanm=$(command -v cpanm) || die "these Perl modules are missing: $want
@@ -186,7 +190,7 @@ chmod +x "$prefix/bin/flux-perl"
 # ---------------------------------------------------------------- check
 say "Checking: loading everything, compiling one Inline function, relaxing a small world"
 ( cd "$tmp" && run "$prefix/bin/flux-perl" "$here/pdl/t/check_install.pl" "$here/pdl/menagerie/simple-4.flux" "$prefix" )
-[ "$(echo 'use PDL; use Flux; print "ok"' | "$prefix/bin/flux-perl" - 2>> "$log")" = ok ] \
+piped "$prefix/bin/flux-perl" Flux \
   || die "FLUX does not load when a script is piped to Perl, as fluxpype does (log: $log)"
 grep "^FLUX works" "$log" | tail -n 1
 
