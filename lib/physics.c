@@ -335,7 +335,7 @@ void f_pressure_equi(VERTEX *V, HULL_VERTEX *verts, int segflag) {
   /*printf("f_pressure_equi:  V%4d,  n=%d\n",V->label, V->neighbors.n);*/
 
   for(i=0;i<V->neighbors.n;i++) {
-    NUM f_i[3];
+    NUM f_i[3] = {0,0,0}; /* f_i[2], along the field line, is never set below but is read by vec_mmult_3d */
     NUM phi_l, phi_r, deltaphi, f;
     HULL_VERTEX *left, *right;
     VERTEX *N = (VERTEX *)V->neighbors.stuff[i];
@@ -459,7 +459,7 @@ void f_pressure_equi2(VERTEX *V, HULL_VERTEX *verts, int segflag) {
   /*printf("f_pressure_equi:  V%4d,  n=%d\n",V->label, V->neighbors.n);*/
 
   for(i=0;i<V->neighbors.n;i++) {
-    NUM f_i[3];
+    NUM f_i[3] = {0,0,0}; /* f_i[2], along the field line, is never set below but is read by vec_mmult_3d */
     NUM phi_l, phi_r, deltaphi, f;
     HULL_VERTEX *left, *right;
     VERTEX *N = (VERTEX *)V->neighbors.stuff[i];
@@ -593,7 +593,7 @@ void f_pressure_equi2a(VERTEX *V, HULL_VERTEX *verts, int segflag) {
   /*printf("f_pressure_equi:  V%4d,  n=%d\n",V->label, V->neighbors.n);*/
 
   for(i=0;i<V->neighbors.n;i++) {
-    NUM f_i[3];
+    NUM f_i[3] = {0,0,0}; /* f_i[2], along the field line, is never set below but is read by vec_mmult_3d */
     NUM f_j[3];
     NUM phi_l, phi_r, deltaphi, fn, fp, phi;
     NUM nhat_x, nhat_y;
@@ -701,7 +701,7 @@ void f_pressure_equi2b(VERTEX *V, HULL_VERTEX *verts, int segflag) {
     V->neighbors.n);*/
 
   for(i=0;i<V->neighbors.n;i++) {
-    NUM f_i[3];
+    NUM f_i[3] = {0,0,0}; /* f_i[2], along the field line, is never set below but is read by vec_mmult_3d */
     NUM f_j[3];
     NUM phi_l, phi_r, deltaphi, fn, fp, phi;
     NUM nhat_x, nhat_y;

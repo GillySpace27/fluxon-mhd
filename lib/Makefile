@@ -25,7 +25,9 @@ CC = cc
 #CFLAGS = -I$(INCLUDE_DIR) -g -fPIC -O0 --coverage
 # OPT adds compiler flags, e.g. `make everything OPT=-O2` (what ../install.sh uses). Empty by default.
 OPT ?=
-CFLAGS = -I$(INCLUDE_DIR) -g -fPIC $(OPT)
+# -fsigned-char: geometry.c marks a closed hull point with `char open = -1`. Plain char is unsigned on ARM Linux, where
+# the mark became 255, every hull point read as open, and relaxations blew up. No effect on x86 or a Mac.
+CFLAGS = -I$(INCLUDE_DIR) -g -fPIC -fsigned-char $(OPT)
 #CFLAGS = -I$(INCLUDE_DIR) -O3
 
 #LIBS not actually used anywhere

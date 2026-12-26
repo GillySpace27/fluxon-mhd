@@ -1345,7 +1345,7 @@ void project_n_fill(VERTEX *v, DUMBLIST *horde) {
   int i;
   NUM pm[9];
   NUM X0[3];
-  NUM p0[3], p1[3];
+  NUM p0[3] = {0,0,0}, p1[3] = {0,0,0}; /* fl_segment_deluxe_dist leaves them alone when it returns 1e50 */
   NUM len, r;
   VERTEX *v1;
   char crunch = 0;
