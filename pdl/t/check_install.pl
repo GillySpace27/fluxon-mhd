@@ -27,7 +27,7 @@ die "loaded $pm, which is not under $prefix\n" if $prefix && $pm !~ m{^\Q$prefix
 
 for my $m (qw(PDL::Transform PDL::GSL::INTEG PDL::GSL::INTERP PDL::Graphics::Gnuplot Inline::C Inline::Pdlpp
               Math::RungeKutta Math::Interpolate Math::Interpolator Parallel::ForkManager List::MoreUtils
-              Config::IniFiles Text::CSV Chart::Gnuplot)) {
+              Config::IniFiles Text::CSV Chart::Gnuplot local::lib)) {
     eval "require $m; 1" or die "$m does not load: $@";
 }
 
@@ -50,7 +50,9 @@ for my $cycle (0 .. 4) {
     push @stiff, $h->{f_av} / $h->{fs_av} * 100;
     if ($cycle <= 1) { $w->fix_curvature(0.3, 0.1); $w->fix_proximity(2.5); }
 }
-die "relaxing $in did not reduce the forces: @stiff\n" unless $stiff[-1] == $stiff[-1] && $stiff[-1] < $stiff[0];
+# 2.01% on every machine where FLUX gives its recorded answers; the ARM and Mac bugs of 2026 ended at 10% and 69%.
+die "relaxing $in ended at a stiffness of $stiff[-1]%, not about 2%: this build of FLUX gives wrong answers (@stiff)\n"
+    unless abs($stiff[-1] - 2.01) < 0.5;
 
 printf "\nFLUX works: PDL %s, Perl %vd, stiffness %.3g%% to %.3g%% in 250 steps, %s\n", $PDL::VERSION, $^V, $stiff[0], $stiff[-1], $pm;
 POSIX::_exit(0);

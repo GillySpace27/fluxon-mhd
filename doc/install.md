@@ -17,7 +17,7 @@ It ends with a line that starts `FLUX works:`. That line is printed only after a
 1. **Packages.** On Ubuntu and Debian it uses `apt`, which has PDL and nearly every Perl module ready made. On a Mac it uses [Homebrew](https://brew.sh) for Perl, gnuplot and GSL. It asks for your password if `apt` needs it.
 2. **The remaining Perl modules**, from CPAN. On Ubuntu and Debian these are three small ones: `Math::RungeKutta`, `Math::Interpolate` and `Math::Interpolator`. On a Mac, PDL is compiled too, which takes several minutes.
 3. **FLUX itself**, compiled with `-O2` in a temporary copy, so leftovers of an earlier build cannot get in.
-4. **A check**: every module loads, a compiled `Inline::Pdlpp` function runs, the autoloaded functions are found, and a small world relaxes.
+4. **A check**: every module loads, a compiled `Inline::Pdlpp` function runs, the autoloaded functions are found, and a small world relaxes to its known answer.
 
 Everything goes into `~/.local/flux` (change it with `--prefix DIR`), and `rm -r ~/.local/flux` removes it. No shell startup file is edited. `./install.sh --help` lists the options.
 
@@ -80,10 +80,11 @@ The full output is in `~/.local/flux/install.log`; the last lines are shown when
 
 The earlier guides (in the git history as `install-linux.md`, `install-macos.md` and `install-macos-brew.md`) had these traps, all fixed here:
 
-- **31 CPAN modules built by hand**, including PDL, on systems that have it ready made. FLUX and fluxpype load 16.
+- **31 CPAN modules built by hand**, including PDL, on systems that have it ready made. FLUX and fluxpype load 17.
 - **`make condaflux` could delete your files.** Its uninstall step removed the whole first folder of `PDLLIB` and of `PERL5LIB` whenever the path contained "flux". It now removes only FLUX's own files, and only inside the conda environment.
 - **`make condaflux` stopped on Ubuntu and Debian** with `source: not found`.
 - **A good build ended in an error**, `Can't locate Flux.pm`, unless `PERL5LIB` already pointed at the folder about to be created.
 - **A second build went to the first one's folder**, or kept using another Perl, because `pdl/Makefile` was made once and then reused.
 - **An old `/usr/local/lib/libflux.a` was linked silently** in place of the new one.
 - **Autoloaded functions were not found** until `PDLLIB` was set by hand.
+- **Wrong answers on ARM chips and Macs.** `char` is unsigned on ARM Linux, and four places in the C code read a variable before it was set. On those machines FLUX built without a complaint and then relaxed to a wrong state. The installer now refuses a build that does not reach the known answer.

@@ -58,6 +58,7 @@ List::MoreUtils          liblist-moreutils-perl
 Config::IniFiles         libconfig-inifiles-perl
 Text::CSV                libtext-csv-perl
 Chart::Gnuplot           libchart-gnuplot-perl
+local::lib               liblocal-lib-perl
 Math::RungeKutta         -
 Math::Interpolate        -
 Math::Interpolator       -
@@ -124,6 +125,9 @@ done
 say "Using $perl ($("$perl" -e 'printf "%vd", $^V'))"
 
 want=$(missing)
+# Ubuntu 22.04's Alien::Gnuplot fails when the script comes from a pipe, which is how fluxpype runs scene relaxations.
+[ "$(echo 'eval { require Alien::Gnuplot }; print $@ ? "no" : "yes"' | PERL5LIB="$prefix/lib/perl5" "$perl" - 2>/dev/null)" = yes ] \
+  || case " $want" in *" PDL::Graphics::Gnuplot "*) ;; *) want="Alien::Gnuplot $want" ;; esac
 if [ -n "$want" ]; then
   cpanm=$(command -v cpanm) || die "these Perl modules are missing: $want
 Install cpanminus (the 'cpanm' command) and run this again (doc/install.md lists the packages)."
@@ -137,7 +141,8 @@ Install cpanminus (the 'cpanm' command) and run this again (doc/install.md lists
   "$perl" -e 'use ExtUtils::MakeMaker 7.70' 2>/dev/null || cpan ExtUtils::MakeMaker
   # PDL first and alone, so that the PDL:: modules find it.
   case " $want" in *" PDL "*) MAKEFLAGS=-j$jobs cpan PDL ;; esac
-  want=$(missing)
+  # shellcheck disable=SC2086
+  want=$(for m in $want; do have "$m" && [ "$m" != Alien::Gnuplot ] || echo "$m"; done)
   # shellcheck disable=SC2086
   [ -z "$want" ] || cpan $want
   want=$(missing)
@@ -154,7 +159,8 @@ find "$tmp" \( -name '*.o' -o -name '*.a' -o -name '*.f.c' -o -name blib -o -nam
   -o -path "$tmp/pdl*/Makefile" -o -name 'Makefile.old' -o -name 'MYMETA.*' \) -prune -exec rm -rf {} +
 (
   export PATH="$(dirname "$perl"):$PATH" PERL5LIB="$prefix/lib/perl5" GNUTERM=dumb
-  run make -C "$tmp" everything FL_PREFIX="$prefix" PL_PREFIX="$prefix" OPT="${OPT--O2}"
+  # -ffp-contract=off: without it ARM compilers fuse a*b+c, and results differ from other machines in the last digits.
+  run make -C "$tmp" everything FL_PREFIX="$prefix" PL_PREFIX="$prefix" OPT="${OPT--O2 -ffp-contract=off}"
 )
 
 # ---------------------------------------------------------------- flux-perl
@@ -180,7 +186,9 @@ chmod +x "$prefix/bin/flux-perl"
 # ---------------------------------------------------------------- check
 say "Checking: loading everything, compiling one Inline function, relaxing a small world"
 ( cd "$tmp" && run "$prefix/bin/flux-perl" "$here/pdl/t/check_install.pl" "$here/pdl/menagerie/simple-4.flux" "$prefix" )
-tail -n 1 "$log"
+[ "$(echo 'use PDL; use Flux; print "ok"' | "$prefix/bin/flux-perl" - 2>> "$log")" = ok ] \
+  || die "FLUX does not load when a script is piped to Perl, as fluxpype does (log: $log)"
+grep "^FLUX works" "$log" | tail -n 1
 
 cat <<EOF
 
