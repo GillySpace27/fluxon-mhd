@@ -152,6 +152,8 @@ Install cpanminus (the 'cpanm' command) and run this again (doc/install.md lists
   case " $want" in *" PDL "*) MAKEFLAGS=-j$jobs cpan PDL ;; esac
   # shellcheck disable=SC2086
   want=$(for m in $want; do have "$m" && [ "$m" != Alien::Gnuplot ] || echo "$m"; done)
+  # By its file name: CPAN's own index does not list this one, and MetaCPAN, which does, is not always up.
+  want=$(echo "$want" | sed 's|Math::Interpolator|ZEFRAM/Math-Interpolator-0.005.tar.gz|')
   # shellcheck disable=SC2086
   [ -z "$want" ] || cpan $want
   want=$(missing)
