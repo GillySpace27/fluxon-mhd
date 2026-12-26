@@ -175,6 +175,9 @@ find "$tmp" \( -name '*.o' -o -name '*.a' -o -name '*.f.c' -o -name blib -o -nam
 # ---------------------------------------------------------------- flux-perl
 share=$(PERL5LIB="$prefix/lib/perl5" "$perl" -MFile::ShareDir=dist_dir -e 'print dist_dir(q(Flux))')
 stock=$("$perl" -e 'print join ":", grep { !/^\./ } @INC')
+# conda's Perl finds its compiler's system headers through CONDA_PREFIX, which is unset until `conda activate`.
+conda=$(cd "$(dirname "$perl")/.." && pwd)
+if [ -d "$conda/conda-meta" ]; then conda="export CONDA_PREFIX=\"$conda\""; else conda=; fi
 cat > "$prefix/bin/flux-perl" <<EOF
 #!/bin/sh
 # Perl with FLUX on its path. Written by fluxon-mhd/install.sh; run that again to change it.
@@ -190,6 +193,7 @@ esac
 # Last on PATH, for shells and services that lack them: gnuplot, and the compiler that Inline calls.
 PATH="\$PATH:$(dirname "$(command -v gnuplot)"):$(dirname "$perl")"
 export PERL5LIB PDLLIB PATH
+$conda
 exec "$perl" "\$@"
 EOF
 chmod +x "$prefix/bin/flux-perl"
