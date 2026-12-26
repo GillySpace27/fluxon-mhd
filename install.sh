@@ -109,6 +109,13 @@ elif command -v apt-get >/dev/null && { [ -z "$perl" ] || [ "$perl" = /usr/bin/p
     # shellcheck disable=SC2086
     run as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $want
   fi
+  # From PDL 2.100 (Debian 13), PDL::GSL is a separate package; where there is none, CPAN's needs the GSL headers.
+  if [ "$packages" = 1 ] && ! have PDL::GSL::INTEG; then
+    gsl=libpdl-gsl-perl
+    apt-cache show $gsl >/dev/null 2>&1 || gsl=libgsl-dev
+    say "Installing with apt: $gsl"
+    run as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $gsl
+  fi
 fi
 perl=$(command -v "${perl:-perl}") || die "no perl found"
 for t in cc make gnuplot; do
@@ -125,10 +132,10 @@ Install cpanminus (the 'cpanm' command) and run this again (doc/install.md lists
   jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
   # Run cpanm with our Perl, whatever its first line says: cpanm of another Perl installs where ours never looks.
   # PDL first and alone, so that the PDL:: modules find it.
-  case " $want" in *" PDL "*) MAKEFLAGS=-j$jobs run "$perl" "$cpanm" --notest --local-lib "$prefix" PDL ;; esac
+  case " $want" in *" PDL "*) MAKEFLAGS=-j$jobs run "$perl" "$cpanm" --verbose --notest --local-lib "$prefix" PDL ;; esac
   want=$(missing)
   # shellcheck disable=SC2086
-  [ -z "$want" ] || run "$perl" "$cpanm" --notest --local-lib "$prefix" $want
+  [ -z "$want" ] || run "$perl" "$cpanm" --verbose --notest --local-lib "$prefix" $want
   want=$(missing)
   [ -z "$want" ] || die "these Perl modules still do not load: $want (log: $log)"
 fi

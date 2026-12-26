@@ -3,6 +3,7 @@
 # at run time), finds an autoloaded FLUX function, then relaxes WORLD a little. Prints one line starting "FLUX works".
 use strict;
 use warnings;
+use Cwd qw(getcwd);
 use File::Temp qw(tempdir);
 use POSIX ();
 use Config;
@@ -10,6 +11,12 @@ use PDL;
 use PDL::AutoLoader;
 use Flux;
 use Flux::World qw(read_world);
+
+# The way fluxpype's hilbert.pm does it, but with the build folder out of the way.
+BEGIN { require Inline; Inline->import(Config => DIRECTORY => tempdir(DIR => getcwd)); }
+use Inline Pdlpp => <<'EOF';
+pp_def('flux_check_add', Pars => 'a(); b(); [o]c();', Code => '$c() = $a() + $b();');
+EOF
 
 $| = 1;
 my ($in, $prefix) = @ARGV;
@@ -24,14 +31,8 @@ for my $m (qw(PDL::Transform PDL::GSL::INTEG PDL::GSL::INTERP PDL::Graphics::Gnu
     eval "require $m; 1" or die "$m does not load: $@";
 }
 
-{
-    my $dir = tempdir(CLEANUP => 1);
-    require Inline;
-    Inline->import(Config => DIRECTORY => $dir);
-    Inline->bind(Pdlpp => "pp_def('flux_check_add', Pars => 'a(); b(); [o]c();', Code => '\$c() = \$a() + \$b();');");
-    my $c = flux_check_add(pdl(2), pdl(3));
-    die "the compiled Inline function gave $c, not 5\n" unless $c == 5;
-}
+my $c = flux_check_add(pdl(2), pdl(3));
+die "the compiled Inline function gave $c, not 5\n" unless $c == 5;
 
 my @found = grep { -e "$_/simple_relaxer.pdl" } map { s/^\+//r } @main::PDLLIB;
 die "simple_relaxer.pdl is not on PDL's autoload path (PDLLIB): @main::PDLLIB\n" unless @found;
