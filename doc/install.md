@@ -1,6 +1,6 @@
 # Installing FLUX
 
-One command, on Ubuntu, Debian or a Mac:
+One command, on Ubuntu, Debian or an Apple silicon Mac (for an Intel Mac, see [conda](#other-linux-systems-and-conda)):
 
 ```sh
 git clone https://github.com/GillySpace27/fluxon-mhd.git
@@ -46,7 +46,7 @@ sudo dnf install -y epel-release
 sudo dnf install -y --enablerepo=crb git gcc gcc-c++ make gnuplot gsl-devel perl perl-devel perl-App-cpanminus
 ```
 
-In conda, inside the environment you want FLUX in (not yet tried with this installer):
+In conda, inside the environment you want FLUX in. This is also the way on an Intel Mac, where Homebrew has no ready-made gnuplot any more and would compile it, and Qt with it, for hours:
 
 ```sh
 conda install -c conda-forge c-compiler make gnuplot gsl perl perl-app-cpanminus

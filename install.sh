@@ -86,6 +86,11 @@ if [ "$os" = Darwin ]; then
     # Homebrew's Perl, not Apple's: Apple's is old and comes without what is needed to compile modules.
     want=
     for f in perl cpanminus gnuplot gsl; do brew list --formula "$f" >/dev/null 2>&1 || want="$want $f"; done
+    # Homebrew has no ready-made gnuplot for Intel Macs any more; compiling it brings in all of Qt.
+    case "$(uname -m)$want " in
+      x86_64*" gnuplot "*) die "on an Intel Mac, Homebrew would compile gnuplot and Qt from source, which takes hours.
+Use conda instead (doc/install.md, 'conda'), or run 'brew install gnuplot' yourself and then this again." ;;
+    esac
     if [ -n "$want" ]; then
       [ "$packages" = 1 ] || die "missing Homebrew packages. Run: brew install$want"
       say "Installing with Homebrew:$want"
@@ -182,7 +187,9 @@ case ":\${PDLLIB:-}:" in  # where PDL looks for FLUX's simple_relaxer and the ot
   *":+$share:"*) ;;
   *) PDLLIB="+$share\${PDLLIB:+:\$PDLLIB}" ;;
 esac
-export PERL5LIB PDLLIB
+# Last on PATH, for shells and services that lack them: gnuplot, and the compiler that Inline calls.
+PATH="\$PATH:$(dirname "$(command -v gnuplot)"):$(dirname "$perl")"
+export PERL5LIB PDLLIB PATH
 exec "$perl" "\$@"
 EOF
 chmod +x "$prefix/bin/flux-perl"
