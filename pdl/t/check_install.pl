@@ -31,7 +31,7 @@ for my $m (qw(PDL::Transform PDL::GSL::INTEG PDL::GSL::INTERP PDL::Graphics::Gnu
     eval "require $m; 1" or die "$m does not load: $@";
 }
 
-my $c = flux_check_add(pdl(2), pdl(3));
+my $c = pdl(2)->flux_check_add(pdl(3));    # Inline::Pdlpp binds into PDL, so it is a method
 die "the compiled Inline function gave $c, not 5\n" unless $c == 5;
 
 my @found = grep { -e "$_/simple_relaxer.pdl" } map { s/^\+//r } @main::PDLLIB;

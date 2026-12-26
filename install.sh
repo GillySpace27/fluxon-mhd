@@ -131,11 +131,15 @@ Install cpanminus (the 'cpanm' command) and run this again (doc/install.md lists
   case " $want" in *" PDL "*) echo "    PDL itself is in the list; compiling it takes several minutes." ;; esac
   jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
   # Run cpanm with our Perl, whatever its first line says: cpanm of another Perl installs where ours never looks.
+  cpan() { run "$perl" "$cpanm" --verbose --notest --local-lib "$prefix" "$@"; }
+  # Perls before 5.38 come with a MakeMaker that rejects Math::Interpolate ("MIN_PERL_VERSION ... not in a recognized
+  # format").
+  "$perl" -e 'use ExtUtils::MakeMaker 7.70' 2>/dev/null || cpan ExtUtils::MakeMaker
   # PDL first and alone, so that the PDL:: modules find it.
-  case " $want" in *" PDL "*) MAKEFLAGS=-j$jobs run "$perl" "$cpanm" --verbose --notest --local-lib "$prefix" PDL ;; esac
+  case " $want" in *" PDL "*) MAKEFLAGS=-j$jobs cpan PDL ;; esac
   want=$(missing)
   # shellcheck disable=SC2086
-  [ -z "$want" ] || run "$perl" "$cpanm" --verbose --notest --local-lib "$prefix" $want
+  [ -z "$want" ] || cpan $want
   want=$(missing)
   [ -z "$want" ] || die "these Perl modules still do not load: $want (log: $log)"
 fi
