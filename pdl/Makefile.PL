@@ -31,6 +31,8 @@ unless($using_clang){
     $using_clang = ($line =~ /clang/io);
 }
 #$ccflags = $using_clang ? '' : '-no-inline';
+# FLUX's headers declare functions as f(), which C23 (the default from GCC 15 on) reads as f(void) and rejects.
+$ccflags = "$Config{ccflags} -std=gnu11";
 
 install_share dist => 'PDL'; #recover this with dist_dir from File::ShareDir.
 

@@ -27,7 +27,8 @@ CC = cc
 OPT ?=
 # -fsigned-char: geometry.c marks a closed hull point with `char open = -1`. Plain char is unsigned on ARM Linux, where
 # the mark became 255, every hull point read as open, and relaxations blew up. No effect on x86 or a Mac.
-CFLAGS = -I$(INCLUDE_DIR) -g -fPIC -fsigned-char $(OPT)
+# -std=gnu11: FLUX declares functions as f(), which C23, the default from GCC 15 on, reads as f(void) and rejects.
+CFLAGS = -I$(INCLUDE_DIR) -g -fPIC -std=gnu11 -fsigned-char $(OPT)
 #CFLAGS = -I$(INCLUDE_DIR) -O3
 
 #LIBS not actually used anywhere

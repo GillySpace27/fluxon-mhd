@@ -86,5 +86,6 @@ The earlier guides (in the git history as `install-linux.md`, `install-macos.md`
 - **A good build ended in an error**, `Can't locate Flux.pm`, unless `PERL5LIB` already pointed at the folder about to be created.
 - **A second build went to the first one's folder**, or kept using another Perl, because `pdl/Makefile` was made once and then reused.
 - **An old `/usr/local/lib/libflux.a` was linked silently** in place of the new one.
+- **The C code did not compile with GCC 15**, the newest release and the one conda gives you: its default language is C23, which rejects FLUX's older function declarations. The build now asks for C11.
 - **Autoloaded functions were not found** until `PDLLIB` was set by hand.
 - **Wrong answers on ARM chips and Macs.** `char` is unsigned on ARM Linux, and four places in the C code read a variable before it was set. On those machines FLUX built without a complaint and then relaxed to a wrong state. The installer now refuses a build that does not reach the known answer.
