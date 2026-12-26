@@ -18,7 +18,10 @@ use File::ShareDir::Install;
 }
 push(@inc, ($ENV{FL_PREFIX} // "/usr/local") . "/include");
 $inc = join(" ",map { "-I$_" } @inc);
-$libs = '-L' . ($ENV{FL_PREFIX} // '/usr/local') . '/lib -lflux';
+# Link this exact libflux.a by its full path. With `-L$FL_PREFIX/lib -lflux`, Perl's own -L/usr/local/lib came
+# first on the link line, so an old /usr/local/lib/libflux.a was linked silently instead of the one just built.
+$libflux = ($ENV{FL_PREFIX} // '/usr/local') . '/lib/libflux.a';
+$libs = '';
 
 #### Check for clang and make ccflags accordingly.
 use Config;
@@ -54,7 +57,7 @@ sub postamble {
 #    my $dir = File::ShareDir::dist_dir('Flux');
     push @ret, <<'EOM';
 install::
-	$(NOECHO) $(ABSPERLRUN) -MFlux -MFile::ShareDir -e '$$dir=File::ShareDir::dist_dir(q/Flux/);  print qq{\n\nAutoloading routines for FLUX have been installed. To achieve autoloading functionality, please add the following directory (with the plus sign) to the colon-separated list of directories in your PDLLIB environment variable: \n\n\t+$$dir \n\n\
+	$(NOECHO) $(ABSPERLRUN) "-I$(INSTALLSITEARCH)" "-I$(INSTALLSITELIB)" -MFlux -MFile::ShareDir -e '$$dir=File::ShareDir::dist_dir(q/Flux/);  print qq{\n\nAutoloading routines for FLUX have been installed. To achieve autoloading functionality, please add the following directory (with the plus sign) to the colon-separated list of directories in your PDLLIB environment variable: \n\n\t+$$dir \n\n\
 Also make sure the following four lines are in your ~/.perldlrc file: \n\
 \n\
 require(q|PDL/default.perldlrc|); \n\

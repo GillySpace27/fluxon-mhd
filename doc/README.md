@@ -1,3 +1,3 @@
-To install FLUX, open either the Linux or Mac installation instructions and follow them closely. Windows is not supported. 
-These instructions will install the python wrapper FLUXpype, located in [this repository](https://github.com/GillySpace27/fluxpype). 
-FLUXpype enables easier installation as well as orchestration of many of the FLUX core functions. 
+To install FLUX, see [install.md](install.md): one command on Ubuntu, Debian and macOS. Windows is not supported.
+
+The Python wrapper FLUXpype, in [this repository](https://github.com/GillySpace27/fluxpype), installs FLUX for you and orchestrates many of the FLUX core functions.

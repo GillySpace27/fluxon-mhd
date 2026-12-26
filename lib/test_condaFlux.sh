@@ -2,9 +2,9 @@
 
 # Test if Flux is installed by trying to load it with Perl.
 if perl -e "use Flux;" ; then
-    echo "\nCondaFlux is installed and working!\n"
+    echo "CondaFlux is installed and working!"
 else
-    echo "\nCondaFlux is NOT installed!\n"
+    echo "CondaFlux is NOT installed!"
 fi
 
 # Abort if the correct conda environment isn't active

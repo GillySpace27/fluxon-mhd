@@ -23,7 +23,9 @@ SANDBOX = ../sandbox
 CC = cc
 
 #CFLAGS = -I$(INCLUDE_DIR) -g -fPIC -O0 --coverage
-CFLAGS = -I$(INCLUDE_DIR) -g -fPIC
+# OPT adds compiler flags, e.g. `make everything OPT=-O2` (what ../install.sh uses). Empty by default.
+OPT ?=
+CFLAGS = -I$(INCLUDE_DIR) -g -fPIC $(OPT)
 #CFLAGS = -I$(INCLUDE_DIR) -O3
 
 #LIBS not actually used anywhere

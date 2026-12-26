@@ -1,36 +1,28 @@
 #!/bin/bash
+# Remove FLUX from the conda environment 'fluxenv'. Run by `make condauninstall`.
+#
+# Only FLUX's own files are removed, and only inside the environment. (This script used to delete the whole first
+# folder of PDLLIB and of PERL5LIB whenever its path contained "flux", with no question asked. Any folder of yours
+# under, say, ~/fluxons/ or .../envs/fluxenv/ matched.)
 
 echo "Uninstalling condaFLUX..."
-# Source conda's initialization script to enable conda commands.
-source "$(conda info --base)/etc/profile.d/conda.sh"
+source "$(conda info --base)/etc/profile.d/conda.sh" || exit 1
+conda activate fluxenv || exit 1
 
-# Activate the conda environment 'fluxenv'
-conda activate fluxenv
-
-# Remove specific FLUX files and directories.
-rm -rf "${FL_PREFIX}/lib/libflux.a"
-rm -rf "${FL_PREFIX}/include/flux"
-
-# Remove the first directory in PDLLIB if it contains "flux".
-d_pdllib=$(echo "$PDLLIB" | awk -F: '{print $1}')
-if echo "$d_pdllib" | grep -qi flux; then
-    echo "Deleting $d_pdllib"
-    rm -rf "$d_pdllib"
-else
-    echo "Skipping deletion of PDLLIB directory: $d_pdllib (does not contain 'flux')"
+if [ -z "$CONDA_PREFIX" ] || [ "$(basename "$CONDA_PREFIX")" != "fluxenv" ]; then
+    echo "Error: the conda environment 'fluxenv' is not active; nothing was removed." >&2
+    exit 1
 fi
 
-# Remove the first directory in PERL5LIB if it contains "flux".
-d_perl5lib=$(echo "$PERL5LIB" | awk -F: '{print $1}')
-if echo "$d_perl5lib" | grep -qi flux; then
-    rm -rf "$d_perl5lib"
-else
-    echo "Skipping deletion of PERL5LIB directory: $d_perl5lib (does not contain 'flux')\n"
-fi
+rm -f "$CONDA_PREFIX/lib/libflux.a"
+rm -rf "$CONDA_PREFIX/include/flux"
 
-# Run test_conda.sh from the lib directory if it exists.
-if [ -e "test_condaFlux.sh" ]; then
-    (source test_condaFlux.sh)
-fi
+# Every perl library folder in the environment that holds Flux.pm: take out Flux and leave the rest alone.
+find "$CONDA_PREFIX" -type f -name Flux.pm | while IFS= read -r pm; do
+    d=$(dirname "$pm")
+    echo "Removing the Flux modules from $d"
+    rm -f "$d/Flux.pm"
+    rm -rf "$d/Flux" "$d/auto/Flux" "$d/auto/share/dist/Flux"
+done
 
-echo "\ncondaFlux uninstall complete. \n"
+echo "condaFlux uninstall complete."
