@@ -977,16 +977,16 @@ NUM fluxon_update_mag(FLUXON *fl, char global, void ((**f_funcs)())) {
 	HULL_VERTEX *hv2 = &(vertices[ (ii+1 == v->neighbors.n) ? 0 : (ii+1) ]);
 	NUM a = norm_2d(hv->bisector);
 	NUM b;
-	
+
 	if(hv->open)
 	  b = 1000*a;
-	else { 
+	else {
 	  b = cart_2d(hv->p,hv->bisector);
 	  if(b>1000*a)
 	    b = 1000*a;
 	}
 	area += a*b/2;
-	
+
 	if(hv2->open)
 	  b = 1000*a;
 	else {
@@ -998,9 +998,9 @@ NUM fluxon_update_mag(FLUXON *fl, char global, void ((**f_funcs)())) {
       }
       v->A = area;
     }
-  
-    
-    if(fl->fc0->world->verbosity >= 3) 
+
+
+    if(fl->fc0->world->verbosity >= 3)
       printf("---forces:\n");
 
     {
@@ -1021,7 +1021,7 @@ NUM fluxon_update_mag(FLUXON *fl, char global, void ((**f_funcs)())) {
   }
 
   fl->end->A = 0;
-  
+
   if(verbosity >= 3) printf("\n");
 
 
