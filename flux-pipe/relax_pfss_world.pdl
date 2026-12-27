@@ -4,6 +4,8 @@ use pdl_pipe_helper;
 sub relax_pfss_world{
     my ($world_out_dir, $full_world_path, $do_relax, $do_steps, $relax_threshold, $max_cycles, $timefile, $n_fluxons_wanted, $N_actual, $datdir, $batch_name, $CR) = @_;
 
+$do_relax = 1;
+
 print "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n";
 print "(pdl) Relax the Initial World State from PFSS\n";
 print "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n";
@@ -34,8 +36,8 @@ if ($do_the_relax){
     our $this_world_relaxed = dclone($this_world_orig);
 
     $this_world_relaxed->{concurrency} = 12;
-    $this_world_relaxed->forces('f_pressure_equi2b', 'f_curvature', 'f_vertex4', 'b_eqa'); # OLD
-    # $this_world_relaxed->forces('b_eqa', 'f_p_eqa_perp', 'f_curv_hm', 'f_vert4'); # NEW
+    # $this_world_relaxed->forces('f_pressure_equi2b', 'f_curvature', 'f_vertex4', 'b_eqa'); # OLD
+    $this_world_relaxed->forces('b_eqa', 'f_p_eqa_perp', 'f_curv_hm', 'f_vert4'); # NEW
     # Forces:
         # Update magnetic field, 
         # perpendicular magnetic pressure force,
