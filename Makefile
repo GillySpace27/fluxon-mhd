@@ -9,19 +9,21 @@ export FL_PREFIX
 
 .PHONY: everything install libbuild libinstall pdlMakefile pdlbuild pdltest pdlinstall clean realclean uninstall condaflux condainstall condacompile condatest condaenv condauninstall
 
+# The short way: ./install.sh gets the packages, runs this with a private prefix, and checks the result.
 everything: libbuild install
 
 install: libinstall pdlbuild pdltest pdlinstall
 
 libbuild:
-	/bin/sh -c 'cd lib; FL_PREFIX=$(FL_PREFIX) make';
+	/bin/sh -c 'cd lib && FL_PREFIX="$(FL_PREFIX)" $(MAKE)';
 
 libinstall: libbuild
-	/bin/sh -c 'cd lib; FL_PREFIX=$(FL_PREFIX) make install';
+	/bin/sh -c 'cd lib && FL_PREFIX="$(FL_PREFIX)" $(MAKE) install';
 
+# Regenerate pdl/Makefile with current user's perl (avoids stale paths from a different user/machine)
 pdlMakefile:
-	/bin/sh -c 'if [ -n "$(PL_PREFIX)" ]; then echo "\n\nWill install Flux perl modules into $(PL_PREFIX). Make sure this is in your @INC. See README.\n\n"; else echo "INFO: PL_PREFIX is not defined (this is probably OK)."; fi'; \
-	/bin/sh -c 'cd pdl; if [ ! -f Makefile ]; then perl Makefile.PL INSTALL_BASE=$(PL_PREFIX); fi';
+	@if [ -n "$(PL_PREFIX)" ]; then echo "\n\nWill install Flux perl modules into $(PL_PREFIX). Make sure this is in your @INC. See README.\n\n"; else echo "INFO: PL_PREFIX is not defined (this is probably OK)."; fi
+	/bin/sh -c 'cd pdl && perl Makefile.PL INSTALL_BASE="$(PL_PREFIX)"'
 
 pdlbuild: pdlMakefile
 	/bin/sh -c 'cd pdl; if !(PERL_INSTALL_QUIET=1 make all); then (echo "\n\nRunning make for you. You are welcome!\n"; PERL_INSTALL_QUIET=1 make all); fi';
@@ -44,6 +46,7 @@ clean:
 
 realclean: clean
 	rm -rf sandbox
+	rm -f pdl/Makefile pdl/Makefile.old pdl/Flux/Makefile pdl/Flux/Makefile.old
 
 uninstall:
 	@echo "\nUninstalling FLUX...";
@@ -52,6 +55,8 @@ uninstall:
 	@echo "\tFlux uninstall complete.\n";
 
 # ------------ CONDA INSTALLATION ------------ #
+# ./install.sh is the recommended install, inside a conda environment too. These targets expect an environment
+# named fluxenv. Their scripts are run with bash: `source` does not exist in the /bin/sh of Ubuntu and Debian.
 
 condaflux: condauninstall condainstall  #uninstall and install from scratch
 
@@ -61,10 +66,10 @@ condainstall: condaenv condacompile  # install from scratch
 condacompile: everything condaenv condatest
 
 condatest:
-	@/bin/sh -c 'cd lib; source test_condaFlux.sh';
+	@cd lib && bash ./test_condaFlux.sh
 
 condaenv:
-	@/bin/sh -c 'cd lib; source set_condaFlux_paths.sh';
+	@cd lib && bash ./set_condaFlux_paths.sh
 
 condauninstall: uninstall realclean
-	@/bin/sh -c 'cd lib; source uninstall_condaflux.sh'
+	@cd lib && bash ./uninstall_condaflux.sh

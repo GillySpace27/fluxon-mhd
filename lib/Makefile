@@ -23,7 +23,12 @@ SANDBOX = ../sandbox
 CC = cc
 
 #CFLAGS = -I$(INCLUDE_DIR) -g -fPIC -O0 --coverage
-CFLAGS = -I$(INCLUDE_DIR) -g -fPIC
+# OPT adds compiler flags, e.g. `make everything OPT=-O2` (what ../install.sh uses). Empty by default.
+OPT ?=
+# -fsigned-char: geometry.c marks a closed hull point with `char open = -1`. Plain char is unsigned on ARM Linux, where
+# the mark became 255, every hull point read as open, and relaxations blew up. No effect on x86 or a Mac.
+# -std=gnu11: FLUX declares functions as f(), which C23, the default from GCC 15 on, reads as f(void) and rejects.
+CFLAGS = -I$(INCLUDE_DIR) -g -fPIC -std=gnu11 -fsigned-char $(OPT)
 #CFLAGS = -I$(INCLUDE_DIR) -O3
 
 #LIBS not actually used anywhere

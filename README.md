@@ -9,7 +9,13 @@ For more details see [Lowder, Gilly, and DeForest 2024](https://ui.adsabs.harvar
 
 ## Installation
 
-Instructions for installing FLUX on Linux or macOS machines can be found in the [documentation](https://github.com/lowderchris/fluxon-mhd/tree/main/doc) folder.
+On Ubuntu, Debian or a Mac:
+
+```sh
+./install.sh
+```
+
+It gets the packages, builds FLUX into `~/.local/flux`, and relaxes a small world to check the result. Run FLUX scripts with `~/.local/flux/bin/flux-perl`. Other systems and troubleshooting are in [doc/install.md](doc/install.md).
 
 
 ## Code structure

@@ -21,6 +21,7 @@ WriteMakefile( NAME => 'Flux::Core',
 	       INC=> $inc,
 	       CCFLAGS=> $ccflags,
 	       LIBS=>$libs,#"-L$ENV{FL_PREFIX}/lib -lflux",
+	       MYEXTLIB=>$libflux,
 #	       OBJECT => '$(BASEEXT)$(OBJ_EXT) ' . '../../../lib/libflux.a' #($ENV{FL_PREFIX} // '/usr/local') . '/lib/libflux.a'
 	       );
 

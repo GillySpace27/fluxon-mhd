@@ -34,7 +34,7 @@ fi
 
 if [ -z "$CONDA_PREFIX" ]; then
     echo "Error: \$CONDA_PREFIX is not set" >&2
-    return 1
+    exit 1  # run with bash now, not sourced
 fi
 
 # Create activate.d directory if it doesn't exist
