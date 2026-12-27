@@ -1,0 +1,51 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../Fluxon-Scripts-Gilly"
+		}
+	],
+	"settings": {
+		"files.associations": {
+			"*.pdl": "perl"
+		  },
+		  "emmet.includeLanguages": {
+			"perl": "perl"
+		  },
+		  "perl": {
+			"comments": {
+				"lineComment": "##"
+			  }
+		},
+		"workbench.colorCustomizations": {
+			"activityBar.activeBackground": "#1e787e",
+			"activityBar.background": "#1e787e",
+			"activityBar.foreground": "#e7e7e7",
+			"activityBar.inactiveForeground": "#e7e7e799",
+			"activityBarBadge.background": "#e07eda",
+			"activityBarBadge.foreground": "#15202b",
+			"commandCenter.border": "#e7e7e799",
+			"sash.hoverBorder": "#1e787e",
+			"statusBar.background": "#145155",
+			"statusBar.foreground": "#e7e7e7",
+			"statusBarItem.hoverBackground": "#1e787e",
+			"statusBarItem.remoteBackground": "#145155",
+			"statusBarItem.remoteForeground": "#e7e7e7",
+			"titleBar.activeBackground": "#145155",
+			"titleBar.activeForeground": "#e7e7e7",
+			"titleBar.inactiveBackground": "#14515599",
+			"titleBar.inactiveForeground": "#e7e7e799"
+		},
+		"peacock.color": "#145155"
+
+	},
+	"launch": {
+		"version": "0.2.0",
+		"configurations": [
+		
+		]
+	},
+
+}

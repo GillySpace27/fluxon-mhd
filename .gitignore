@@ -14,3 +14,11 @@ sandbox/
 
 #any Inline stuff
 _Inline/
+*cpython*.pyc
+*ForkManager*
+*.pdf
+*scratch*
+*pm
+*.c
+.gitignore
+*.pkl
