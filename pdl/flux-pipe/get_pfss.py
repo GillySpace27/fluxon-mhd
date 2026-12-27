@@ -23,7 +23,10 @@ if len(sys.argv)>1:
 else:
     force_plot = force_trace = False
 
-batch = sys.argv[2] if sys.argv[2] else "fluxon"
+try:
+    batch = sys.argv[2]
+except IndexError:
+    batch = "fluxon_paperfigs_2"
 
 ###############################################################################
 # Load the parameters, basically just which magnetogram is used
@@ -43,9 +46,11 @@ br_safe, fits_path = load_and_condition_fits_file(fname, datdir)
 ###############################################################################
 # Do the PFSS mapping
 from pfss_funcs import load_pfss, compute_pfss, fits_path_to_pickle_path
-pickle_path = fits_path_to_pickle_path(fits_path, reduce)
-output = load_pfss(pickle_path, reduce)
+pickle_dir = os.path.join(datdir, "pfss")
+if not os.path.exists(pickle_dir): os.makedirs(pickle_dir)
+pickle_path = os.path.join(pickle_dir, f"pfss_cr{cr}_r{reduce}.pkl")
 
+output = load_pfss(pickle_path)
 if not output:
     output, elapsed = compute_pfss(br_safe, pickle_path) #, nrho, rss)
 
@@ -54,7 +59,7 @@ if not output:
 ###############################################################################
 # Plot the fluxon locations
 from pfss_funcs import plot_fluxon_locations
-f_lon, f_lat, f_sgn= plot_fluxon_locations(br_safe, cr, datdir, fits_path, reduce, force_plot, batch)
+f_lon, f_lat, f_sgn = plot_fluxon_locations(br_safe, cr, datdir, fits_path, reduce, force_plot, batch)
 n_flux = len(f_sgn)
 
 
@@ -70,12 +75,17 @@ closed_path = datdir + f'{batch}/cr' + cr + '/floc/' + 'floc_closed_cr'+cr+'.dat
 print("\n -->Tracing Open and Closed Fluxons...")
 
 if not os.path.exists(open_path) or force_trace:
-    fl_open, fl_closed, skip_num, timeout_num = trace_lines(output, f_lon, f_lat, f_sgn, open_path, closed_path)
+    fl_open, fl_closed, skip_num, timeout_num, flnum_open, flnum_closed = trace_lines(output, f_lon, f_lat, f_sgn, open_path, closed_path)
 else:
     fl_open = np.loadtxt(open_path)
     fl_closed = np.loadtxt(closed_path)
-    print(fl_open.shape, fl_closed.shape)
+    flnum_open = len(np.unique(fl_open[:, 0]))+1
+    flnum_closed = 2*len(np.unique(fl_closed[:, 0]))
     print("\tSkipped! floc dat files already exist.")
+    print(f"\tFootpoints:\t Open: {flnum_open}, Closed: {flnum_closed}, Total: {flnum_open+flnum_closed}")
+    # print(f"\tFluxons:\t Open: {flnum_open}, Closed: {flnum_closed//2}, Total: {flnum_open+flnum_closed//2}")
+
+
 
 
 
@@ -87,7 +97,7 @@ timefile = datdir + f'{batch}/pfss_time.txt'
 with open(timefile, 'a+') as f:
     # a good name for the variable
     elap =f"\ncr: {cr}, r: {reduce}, rx: {shp[0]}, ry: {shp[1]}, pf_elp: {elapsed:0>3.3f}, t_kpix: {1000*elapsed/pix:0.3f}"
-    nlines = f"TrOpen: {len(fl_open)}, TrClosed: {len(fl_closed)}, TrFail: {skip_num+timeout_num}, "
+    nlines = f"TrOpen: {flnum_open}, TrClosed: {flnum_closed}, TrGood: {flnum_open+flnum_closed}, TrFail: {skip_num+timeout_num}, "
     f.write(f"{elap}, {nlines}")
     # f.write(")
 

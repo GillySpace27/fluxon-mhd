@@ -24,14 +24,14 @@ import os
 #             #  2240,
 #              2250, 
 #              ]
-paper_rotations = [2130, 2160, 2193, 2219, 2231]
-rotations = [2160] #, 2160, 2193, 2219, 2231]
+# rotations = [2130, 2160, 2193, 2219, 2231]
+rotations = [2193] #, 2160, 2193, 2219, 2231]
 recompute = 0
-nflux = 1500
+nflux = 1000
 reduction = 2
-batch_name = "paperfigs"
+batch_name = "paperfigs_6"
 
-do_survey = False
+do_survey = True
 
 # Path to the PDL script
 flux_pipe_path = "/Users/cgilbert/vscode/fluxon-mhd/pdl/flux-pipe/"
@@ -55,6 +55,7 @@ if capture:
         print("\n    >>verbose = True. All stdout from the processes will be printed following each iteration.<<\n")
 else:
     print("\n\nProcessing the following CR: ", rotations, "\n\n")
+    print(f"\n\n Batch Name fluxon_{batch_name} \n\n")
     
 
 to_break = 0
@@ -62,15 +63,17 @@ to_break = 0
 for rot in tqdm(rotations, desc="    Processing Rotations. Overall progress", unit="rotation"):
     try:
         if do_survey:
-            recompute = 1
+            recompute = 0
+            
             for reduction in [2]:
                 to_break = 0
                 if reduction == 2:
                     do_flux = [
-                    250, 250, 500, 1000, 1500, 2000, 2500, 
-                    3000, 4000, 5000, 6000, 8000, 10000,
+                    # 250, 250, 500, 1000, 1500, 2000, 2500, 
+                    # 3000, 4000, 5000, 6000, 8000, 10000,
                     # 500, 1000, 2000,
-                    # 5000, 
+
+                    1500, 2000, 2500,
                     # 6000, 8000, 10000
                     ]
                 else:

@@ -17,6 +17,7 @@ import astropy.units as u
 from astropy.coordinates import SkyCoord
 import numpy as np
 import sunpy.map
+from magnetoget import load_fits_magnetogram, load_magnetogram_params
 
 
 
@@ -70,8 +71,8 @@ def fits_path_to_pickle_path(fits_path, reduce):
     return pickle_path
 
 
-def load_pfss(pickle_path, reduce):
-    print(f"\n -->Getting Pfss_output_{reduce}.pkl...", end="")
+def load_pfss(pickle_path):
+    print(f"\n -->Getting Pfss from {pickle_path}...", end="")
 
     try:
         with open(pickle_path, 'rb') as inp:
@@ -97,6 +98,7 @@ def compute_pfss(br_safe, pickle_path, nrho=60, rss=2.5):
     ###############################################################################
     # From the boundary condition, number of radial grid points, and source
     # surface, we now construct an Input object that stores this information
+
     input = pfsspy.Input(br_safe, nrho, rss)
 
     ###############################################################################
@@ -138,13 +140,16 @@ def pixel_to_latlon(mag_map, header, fluxon_location):
 def plot_fluxon_locations(br_safe, cr, datdir, fits_path, reduce, force_plot=False, batch='fluxon'):
     # CL - DOUBLE CHECK THE LATITUTE DIRECTION HERE, and plot the polarity inversion line.
     fluxon_location = np.genfromtxt(datdir + f'{batch}/cr' + cr + '/floc/floc_cr'+cr+'.dat')
-    f_lat, f_lon, f_sgn, n_flux = pixel_to_latlon(br_safe.data, fluxon_location)
+    magnet, header = load_fits_magnetogram(batch=batch, ret_all=True)
+
+
+    f_lat, f_lon, f_sgn, n_flux = pixel_to_latlon(magnet, header, fluxon_location)
 
     the_dir = path.dirname(path.dirname(fits_path))
-    fluxon_map_output_path = path.join(the_dir, f'r{reduce}_f{n_flux}_footpoints.png')
+    fluxon_map_output_path = path.join(the_dir, f'r{reduce}_f{n_flux}_footpoints.pdf')
 
     top_dir = path.join(datdir,f"{batch}/imgs/footpoints")
-    fluxon_map_output_path_top = path.join(top_dir, f'cr{cr}_footpoints_f{n_flux}.png')
+    fluxon_map_output_path_top = path.join(top_dir, f'cr{cr}_footpoints_f{n_flux}.pdf')
 
     fluxon_map_output_path_blank = path.join(the_dir, f'r{reduce}_cr{cr}_footpoints_blank.png')
     fluxon_map_output_path_blank_top = path.join(top_dir, f'r{reduce}_cr{cr}_footpoints_blank.png')
@@ -154,7 +159,7 @@ def plot_fluxon_locations(br_safe, cr, datdir, fits_path, reduce, force_plot=Fal
         os.makedirs(top_dir)
 
     print("\n -->Plotting Fluxon Locs...", end="")
-    if not path.exists(fluxon_map_output_path) or force_plot:
+    if not path.exists(fluxon_map_output_path_blank_top) or force_plot:
         # br = sunpy.map.Map(datdir + 'hmi.Synoptic_Mr.polfil/hmi.synoptic_mr_polfil_720s.' + cr + '.Mr_polfil.fits')
         # fluxon_map_output_path = fits_path.replace('.fits', '_fluxons.png')
         # fluxon_map_output_path = path.join(path.dirname(path.dirname(fits_path)), path.basename(fits_path).replace('.fits', f'_{n_flux}_fluxons.png'))
@@ -170,6 +175,7 @@ def plot_fluxon_locations(br_safe, cr, datdir, fits_path, reduce, force_plot=Fal
         
         mvmin = mmean - sigma*msig
         mvmax = mmean + sigma*msig
+        mvmin, mvmax = -500, 500
 
         # Plot the magnetogram
             # ax.imshow(br_safe.data, cmap='gray', interpolation=None, origin="lower", extent=(0,2*np.pi,-1,1), vmin=mvmin, vmax=mvmax,aspect='auto')
@@ -212,7 +218,7 @@ def plot_fluxon_locations(br_safe, cr, datdir, fits_path, reduce, force_plot=Fal
 
         # plot the fluxons scattered on top of the map
         plt.savefig(fluxon_map_output_path, bbox_inches='tight', dpi=4*DPI)
-        plt.savefig(fluxon_map_output_path_top, bbox_inches='tight', dpi=4*DPI)
+        # plt.savefig(fluxon_map_output_path_top, bbox_inches='tight', dpi=4*DPI)
         plt.close()
 
         ## Plot the fluxon map in lat/lon
@@ -249,45 +255,7 @@ from pfsspy import tracing
 import astropy.constants as const
 
 
-@timeout_decorator.timeout(5)
-def trace_each(coords, i, output, fl_open, fl_closed, flnum_open, flnum_closed, tracer, r0, f_sgn):
-    #x0 = np.array(coords.sph2cart(r0, f_lat[i], flon[i]))
-    (this_flon, this_flat) = coords
-    coord_frame = output.coordinate_frame
-    x0 = SkyCoord(this_flon * u.rad, this_flat * u.rad, r0, frame=coord_frame)
-    fl = output.trace(tracer, x0)
-    fl = fl.field_lines[0]
-    if fl.is_open:
-        fl_pol = fl.polarity
-        fl = fl.coords.spherical
-        fl_lats = fl.lat.value
-        fl_lons = fl.lon.value
-        fl_rads = (fl.distance/const.R_sun).value
-        if (fl_pol == -1): (fl_lats, fl_lons, fl_rads) = (fl_lats[::-1], fl_lons[::-1], fl_rads[::-1])
-        fl_lats = np.concatenate((fl_lats, fl_lats[-1]*np.ones(10)),axis=0)
-        fl_lons = np.concatenate((fl_lons, fl_lons[-1]*np.ones(10)),axis=0)
-        fl_rads = np.concatenate((fl_rads, np.linspace(2.5,22,10)),axis=0) 
-        prev_rad = 0.
-        for j in np.arange(0, len(fl_lats)):
-            # Output flnum, polarity, latitude, longitude, radius
-            if np.abs(fl_rads[j] - prev_rad) > 0.1:
-                fl_open = np.append(fl_open, [[flnum_open, f_sgn[i], fl_lats[j], fl_lons[j], fl_rads[j]]], axis=0)
-                prev_rad = fl_rads[j]
-        flnum_open += 1
-    else:
-        fl = fl.coords.spherical
-        fl_rads = (fl.distance/const.R_sun).value
-        max_rad = fl_rads.max()
-        rad_thresh = np.max([((max_rad-1.) / 5.), 0.01])
-        prev_rad = 0.
-        if np.mod(flnum_closed, 2) == 0:
-            for j in np.arange(0, len(fl.lat)):
-                # Output flnum, polarity, latitude, longitude, radius
-                if (np.abs(fl_rads[j] - prev_rad) > rad_thresh) or (fl_rads[j] == max_rad):
-                    fl_closed = np.append(fl_closed, [[flnum_closed, f_sgn[i], fl.lat[j].value, fl.lon[j].value, (fl.distance[j]/const.R_sun).value]], axis=0)
-                    prev_rad = fl_rads[j]
-        flnum_closed += 1
-    return output, fl_open, fl_closed, flnum_open, flnum_closed, tracer
+
 
 def trace_lines(output, f_lon, f_lat, f_sgn, open_path, closed_path):
 
@@ -330,20 +298,75 @@ def trace_lines(output, f_lon, f_lat, f_sgn, open_path, closed_path):
     if skip_num > 0 or timeout_num > 0:
         t_perc = 100*timeout_num/len(f_lon)
         s_perc = 100*skip_num/len(f_lon)
-        print(f"\n\nSome iterations failed. Timed-out: {timeout_num} ({t_perc:0.2f}%), ValueError: {skip_num} ({s_perc:0.2f}%)\n\n")
+        print(f"\n\nSome iterations failed. Timed-out: {timeout_num} ({t_perc:0.2f}%), ValueError: {skip_num} ({s_perc:0.2f}%)\n")
 
-    print(f"\n\tOpen Lines: {len(fl_open)}, Closed Lines: {len(fl_closed)}, Failures: {skip_num+timeout_num}")
+
+    print(f"\n\tOpen Lines: {flnum_open+1}, Closed Lines: {flnum_closed}, Failures: {skip_num+timeout_num}, Total Good: {flnum_open+flnum_closed}")
+    # print(f"\n\tOpen Lines: {len(fl_open)}, Closed Lines: {len(fl_closed)}, Failures: {skip_num+timeout_num}")
         
     fl_open = fl_open[1:]
     fl_closed = fl_closed[1:]
 
 
-        # Output is flnum, polarity, latitude, longitude, radius
-
+    # Output is flnum, polarity, latitude, longitude, radius
     # Save these coordinates to file
     print("\n -->Saving Fluxons...", end="")
     np.savetxt(open_path, fl_open)
     np.savetxt(closed_path, fl_closed)
     print("Success!")
 
-    return fl_open, fl_closed, skip_num, timeout_num
+    return fl_open, fl_closed, skip_num, timeout_num, flnum_open, flnum_closed
+
+
+
+@timeout_decorator.timeout(5)
+def trace_each(coords, i, output, fl_open, fl_closed, flnum_open, flnum_closed, tracer, r0, f_sgn):
+    (this_flon, this_flat) = coords
+    coord_frame = output.coordinate_frame
+    # THE ARCSIN IS A TEST
+    x0 = SkyCoord(this_flon * u.rad, np.arcsin(this_flat) * u.rad, r0, frame=coord_frame)
+    # x0 = SkyCoord(this_flon * u.rad, this_flat * u.rad, r0, frame=coord_frame)
+    # x0_lat = x0.lat
+    # x0_lon = x0.lon
+    # xx_lat = np.rad2deg(np.arcsin(this_flat))
+    # xx_lat2 = np.rad2deg(this_flat)
+    # xx_lon = np.rad2deg(this_flon)
+    fl = output.trace(tracer, x0)
+    fl = fl.field_lines[0]
+    if fl.is_open:
+        fl_pol = fl.polarity
+        fl = fl.coords.spherical
+        fl_lats = fl.lat.value
+        fl_lons = fl.lon.value
+        fl_rads = (fl.distance/const.R_sun).value
+
+        # fig = plt.figure()
+        # ax = fig.add_subplot(111, projection='3d')
+        # ax.scatter(fl_lats, fl_lons, fl_rads)
+        # plt.show()
+
+        if (fl_pol == -1): (fl_lats, fl_lons, fl_rads) = (fl_lats[::-1], fl_lons[::-1], fl_rads[::-1])
+        fl_lats = np.concatenate((fl_lats, fl_lats[-1]*np.ones(10)),axis=0)
+        fl_lons = np.concatenate((fl_lons, fl_lons[-1]*np.ones(10)),axis=0)
+        fl_rads = np.concatenate((fl_rads, np.linspace(2.5,22,10)),axis=0) 
+        prev_rad = 0.
+        for j in np.arange(0, len(fl_lats)):
+            # Output flnum, polarity, latitude, longitude, radius
+            if np.abs(fl_rads[j] - prev_rad) > 0.1:
+                fl_open = np.append(fl_open, [[flnum_open, f_sgn[i], fl_lats[j], fl_lons[j], fl_rads[j]]], axis=0)
+                prev_rad = fl_rads[j]
+        flnum_open += 1
+    else:
+        fl = fl.coords.spherical
+        fl_rads = (fl.distance/const.R_sun).value
+        max_rad = fl_rads.max()
+        rad_thresh = np.max([((max_rad-1.) / 5.), 0.01])
+        prev_rad = 0.
+        if np.mod(flnum_closed, 2) == 0:
+            for j in np.arange(0, len(fl.lat)):
+                # Output flnum, polarity, latitude, longitude, radius
+                if (np.abs(fl_rads[j] - prev_rad) > rad_thresh) or (fl_rads[j] == max_rad):
+                    fl_closed = np.append(fl_closed, [[flnum_closed, f_sgn[i], fl.lat[j].value, fl.lon[j].value, (fl.distance[j]/const.R_sun).value]], axis=0)
+                    prev_rad = fl_rads[j]
+        flnum_closed += 1
+    return output, fl_open, fl_closed, flnum_open, flnum_closed, tracer
