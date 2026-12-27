@@ -13,6 +13,7 @@ import argparse
 from magnetoget import load_fits_magnetogram
 import os.path as path
 from magnetoget import load_magnetogram_params
+from plot_wind_map_paper_brief import remove_outliers
 
 
 # create the argument parser
@@ -36,7 +37,7 @@ print(f"plotting CR{CR}...", end="\n" if __name__=="__main__" else "")
 
 
 # Load the wind file
-dat_file = f'{args.dat_dir}/{batch}/cr{CR}/wind/radial_wind.dat'
+dat_file = f'{args.dat_dir}/{batch}/cr{CR}/wind/radial_wind_f{args.nact}.dat'
 arr = np.loadtxt(dat_file).T
 try:
     fid, phi0, theta0, phi1, theta1, vel0, vel1, fr0, fr1, fr1b = arr
@@ -46,43 +47,48 @@ nfluxon = arr.shape[1]
 
 # Set the output file names
 main_file =  f'{args.dat_dir}/{batch}/cr{CR}/wind/radial_wind_map_{len(vel1)}_{interp}_paper.png'
-outer_file = f"{args.dat_dir}/{batch}/imgs/cr{CR}_radial_wind_map_ou{len(vel1)}_f{args.nact}_paper.png"
+outer_file = f"{args.dat_dir}/{batch}/imgs/windmap_2/cr{CR}_radial_wind_map_ou{len(vel1)}_paper.png"
 hist_file =  f"{args.dat_dir}/{batch}/cr{CR}/wind/vel_hist_{len(vel1)}_paper.png"
 
+import os
+if not path.exists(os.path.dirname(outer_file)):
+    os.makedirs(os.path.dirname(outer_file))
 
 # Convert coords to correct coords
 ph0, th0 = phi0+np.pi, -theta0+(np.pi/2)
 ph1, th1 = phi1+np.pi, -theta1+(np.pi/2)
 
 
-# Remove outliers from the dataset recursively
-def remove_outliers(data, ph, th, threshold=3, n_times= 1):
+# # Remove outliers from the dataset recursively
+# def remove_outliers(data, ph, th, threshold=3, n_times= 1):
 
-    # Get the Good Points
-    mean = np.mean(data[data>0])
-    std = np.std(data[data>0])
-    data_good, inds_good = (list(t) for t in zip(*[(x,i) for i,x in enumerate(data) if mean - threshold * std < x < mean + threshold * std]))
-    ph_good, th_good = ph[inds_good], th[inds_good]
-    data_good = np.asarray(data_good)
+#     # Get the Good Points
+#     mean = np.mean(data[data>0])
+#     std = np.std(data[data>0])
+#     data_good, inds_good = (list(t) for t in zip(*[(x,i) for i,x in enumerate(data) if (mean - threshold * std < x < mean + threshold * std) and x>0]))
+#     ph_good, th_good = ph[inds_good], th[inds_good]
+#     data_good = np.asarray(data_good)
 
-    # Get the Bad Points
-    inds_bad = [i for i in range(len(data)) if i not in inds_good]
-    ph_bad, th_bad = ph[inds_bad], th[inds_bad]
-    data_bad = data[inds_bad]
+#     # Get the Bad Points
+#     inds_bad = [i for i in range(len(data)) if i not in inds_good]
+#     ph_bad, th_bad = ph[inds_bad], th[inds_bad]
+#     data_bad = data[inds_bad]
 
-    # Return or Recurse
-    if n_times <= 1:
-        return data_good, ph_good, th_good, data_bad, ph_bad, th_bad
-    else:
-        data_good_2, ph_good_2, th_good_2, data_bad_2, ph_bad_2, th_bad_2 = remove_outliers(data_good, ph_good, th_good, threshold, n_times-1)
-        bad_data_all = np.concatenate((data_bad, data_bad_2))
-        bad_ph_all   = np.concatenate((  ph_bad,   ph_bad_2))
-        bad_th_all   = np.concatenate((  th_bad,   th_bad_2))
-        return data_good_2, ph_good_2, th_good_2, bad_data_all, bad_ph_all, bad_th_all
+#     # Return or Recurse
+#     if n_times <= 1:
+#         return data_good, ph_good, th_good, data_bad, ph_bad, th_bad
+#     else:
+#         data_good_2, ph_good_2, th_good_2, data_bad_2, ph_bad_2, th_bad_2 = remove_outliers(data_good, ph_good, th_good, threshold, n_times-1)
+#         bad_data_all = np.concatenate((data_bad, data_bad_2))
+#         bad_ph_all   = np.concatenate((  ph_bad,   ph_bad_2))
+#         bad_th_all   = np.concatenate((  th_bad,   th_bad_2))
+#         return data_good_2, ph_good_2, th_good_2, bad_data_all, bad_ph_all, bad_th_all
 
-vel0_clean, ph0_clean, th0_clean, v0b, ph0b, th0b = remove_outliers(vel0, ph0, th0, 3, 1)
-vel1_clean, ph1_clean, th1_clean, v1b, ph1b, th1b = remove_outliers(vel1, ph1, th1, 3, 2)
+# vel0_clean, ph0_clean, th0_clean, v0b, ph0b, th0b = remove_outliers(vel0, ph0, th0, 3, 1)
+# vel1_clean, ph1_clean, th1_clean, v1b, ph1b, th1b = remove_outliers(vel1, ph1, th1, 3, 2)
 
+vel0_clean, ph0_clean, th0_clean, v0b, ph0b, th0b = remove_outliers(vel0, ph0, th0, 3, 2, 1)
+vel1_clean, ph1_clean, th1_clean, v1b, ph1b, th1b = remove_outliers(vel1, ph1, th1, 3, 2, 3)
 
 
 def scale_data(vel0_clean, vel1_clean, outlier_V0, outlier_V1, scale=15**2, power=1):
@@ -278,11 +284,11 @@ plt.tight_layout()
 # Save the Figures
 print("Saving figures...")
 print(main_file)
-plt.savefig(main_file, dpi=200)
+# plt.savefig(main_file, dpi=200)
 plt.savefig(main_file.replace(".png", ".pdf"), dpi=200)
 
 print(outer_file)
-plt.savefig(outer_file, dpi=200)
+# plt.savefig(outer_file, dpi=200)
 plt.savefig(outer_file.replace(".png", ".pdf"), dpi=200)
 
 plt.close(fig)

@@ -292,7 +292,7 @@ for interp in which_interp:
 
     pngname = filename.replace(".dat", f"_map_{len(vel1)}_{interp}_options.png")
 
-    plot_three(grid_x, grid_y, grid_z1, pngname)
+    # plot_three(grid_x, grid_y, grid_z1, pngname)
 
 # ax0.scatter(phi0%(2*np.pi), np.sin(theta0), s=(1+5*vel0/vel0.max())**3, alpha=0.75, label='V(1.0R$_\odot$)')
 # ax0.scatter(phi1%(2*np.pi), np.sin(theta1), s=(1+5*vel1/vel1.max())**3, alpha=0.75, label='V(21.5R$_\odot$)')

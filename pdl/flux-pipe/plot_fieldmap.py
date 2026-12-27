@@ -31,12 +31,12 @@ def get_ax(ax=None):
         fig, ax0 = plt.subplots(1)
     return fig, ax0
 
-def magnet_plot(get_cr, datdir, batch, open_f=None, closed_f=None, force=True, 
-                ax=None, verb=True, ext = "pdf", plot_all=True, plot_open=True):
+def magnet_plot(get_cr, datdir, batch, open_f=None, closed_f=None, force=False, 
+                ax=None, verb=True, ext = "pdf", plot_all=True, plot_open=True, do_print=False, vmin=-500, vmax=500):
     
     fig, ax0 = get_ax(ax)
 
-    print("Plotting Magnetic Field Map...")
+    if do_print: print("\nPlotting Magnetic Field Map...")
     # Define the directory paths for the files
     floc_path = f"{datdir}/{batch}/cr{get_cr}/floc/"
     top_dir   = f"{datdir}/{batch}/imgs/footpoints/"
@@ -47,14 +47,16 @@ def magnet_plot(get_cr, datdir, batch, open_f=None, closed_f=None, force=True,
     all_file    = closed_file.replace("closed_", "")
 
     # Load the data
-    print(f"\tOpening {open_file}...")
+    # print(f"\tOpening {open_file}...")
     oflnum, oflx, olat, olon, orad = np.loadtxt(open_file, unpack=True)
 
-    print(f"\tOpening {closed_file}...")
+    # print(f"\tOpening {closed_file}...")
     cflnum, cflx, clat, clon, crad = np.loadtxt(closed_file, unpack=True)
 
-    print(f"\tOpening {all_file}...")
+    # print(f"\tOpening {all_file}...")
     fluxon_location = np.genfromtxt(all_file)
+    from magnetoget import load_fits_magnetogram, load_magnetogram_params
+
     magnet, header = load_fits_magnetogram(batch=batch, ret_all=True)
     f_lat, f_lon, f_sgn, fnum = pixel_to_latlon(magnet, header, fluxon_location)
         # # ph0, th0 = phi0+np.pi, -(theta0-(np.pi/2))
@@ -78,15 +80,16 @@ def magnet_plot(get_cr, datdir, batch, open_f=None, closed_f=None, force=True,
     crad_low =     crad[np.isclose(crad, get_r, rtol)]
 
     # Convert to radians
-    ph_olow, th_olow = np.deg2rad(olat_low), np.deg2rad(olon_low)
-    ph_clow, th_clow = np.deg2rad(clat_low), np.deg2rad(clon_low)
+    ph_olow, th_olow = np.sin(np.deg2rad(olat_low)), np.deg2rad(olon_low)
+    ph_clow, th_clow = np.sin(np.deg2rad(clat_low)), np.deg2rad(clon_low)
 
     # Report the number of open and closed fluxons
     n_open = int(np.max(oflnum_low))
     n_closed = int(np.max(cflnum_low))
     n_flux = n_open + n_closed
     n_outliers = np.abs(fnum-n_flux)
-    print(f"\t\tn_open: {n_open}, n_closed: {n_closed}, n_total: {n_flux}, n_all: {fnum}, n_outliers: {n_outliers}")
+    if do_print:
+        print(f"\tn_open: {n_open}, n_closed: {n_closed}, n_total: {n_flux}, n_all: {fnum}, n_outliers: {n_outliers}")
     
     # Define the file name for the plot
     pic_name = f'cr{get_cr}_f{n_flux}_ou{n_open}_footpoints_topology.{ext}'
@@ -95,8 +98,6 @@ def magnet_plot(get_cr, datdir, batch, open_f=None, closed_f=None, force=True,
 
     if not path.exists(fluxon_map_output_path_top) or force or (ax is not None):
 
-
-
         # Plot ###################
         # Plot the magnetogram
         sigma = 2
@@ -104,19 +105,21 @@ def magnet_plot(get_cr, datdir, batch, open_f=None, closed_f=None, force=True,
         msig = np.nanstd(magnet)
         mvmin = mmean - sigma*msig
         mvmax = mmean + sigma*msig
-        ax0.imshow(magnet, cmap='gray', interpolation=None, origin="lower", extent=(0,2*np.pi,-1,1), aspect='auto', vmin=mvmin, vmax=mvmax)
+        ax0.imshow(magnet, cmap='gray', interpolation=None, origin="lower", extent=(0,2*np.pi,-1,1), aspect='auto', 
+                #    vmin=mvmin, vmax=mvmax)
+                   vmin=vmin, vmax=vmax)
 
         # Plot all the fluxons
         if plot_all:
             colors_all = ['orange' if s > 0 else 'teal' for s in f_sgn]
-            ax0.scatter(f_lon, f_lat, s=5**2, c=colors_all, alpha=0.6)
+            ax0.scatter(f_lon, f_lat, s=3**2, c=colors_all, alpha=0.6)
 
         # Plot the open fluxons
         if plot_open:
             colors_open = ['red' if s > 0 else 'blue' for s in oflx_low]
             # sc00 = ax0.scatter(np.deg2rad(olon_low), np.sin(olat_low), c=oflx_low, cmap="PiYG", alpha=0.75, label='B(1.0R$_\odot$)')
             # sc00 = ax0.scatter(th_clow, ph_clow, c=cflx_low, cmap="PuOr_r", alpha=0.55, label='B(1.0R$_\odot$)')
-            sc00 = ax0.scatter(th_olow, ph_olow, s=9**2, c=colors_open, alpha=1.0, label='Open Fields', edgecolors='k')
+            sc00 = ax0.scatter(th_olow, ph_olow, s=5**2, c=colors_open, alpha=1.0, label='Open Fields', edgecolors='k')
 
         if ax is None:
             shp = magnet.shape #pixels
@@ -129,9 +132,9 @@ def magnet_plot(get_cr, datdir, batch, open_f=None, closed_f=None, force=True,
             plt.tight_layout()
             print(f"\t\tSaving {fluxon_map_output_path}...")
             plt.savefig(fluxon_map_output_path, bbox_inches='tight', dpi=4*DPI)
-            print(f"\t\tSaving {fluxon_map_output_path_top}...")
+            # print(f"\t\tSaving {fluxon_map_output_path_top}...")
             plt.savefig(fluxon_map_output_path_top, bbox_inches='tight', dpi=4*DPI)
-            plt.show()
+            # plt.show()
             plt.close(fig)
 
         return n_open, n_closed, n_flux, fnum, n_outliers
@@ -142,14 +145,14 @@ if __name__ == "__main__":
     parser.add_argument('--open', type=str, default=None)
     parser.add_argument('--closed', type=str, default=None)
     parser.add_argument('--dat_dir', type=str, default='/Users/cgilbert/vscode/Fluxon-Scripts-Gilly', help='data directory')
-    parser.add_argument('--batch', type=str, default="fluxon_paperfigs", help='select the batch name')
+    parser.add_argument('--batch', type=str, default="fluxon_paperfigs_2", help='select the batch name')
     args = parser.parse_args()
     batch = args.batch
 
     (hdr, cr, fname, adapt, doplot, reduce) = load_magnetogram_params(args.dat_dir)
     CR = args.cr or cr
     
-    magnet_plot(CR, args.dat_dir, batch, args.open, args.closed)
+    magnet_plot(CR, args.dat_dir, batch, args.open, args.closed, do_print=True)
 
     # exit()
 
