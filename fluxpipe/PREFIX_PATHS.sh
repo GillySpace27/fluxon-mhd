@@ -2,7 +2,7 @@
 
 # Definitions: Adjust these values to your system configuration
 PL_PATH="/Users/cgilbert/perl5/perlbrew/perls/perl-5.32.0"
-FL_PATH="/Users/cgilbert/vscode/fluxons/fluxon-mhd"
+FL_PATH="/Users/cgilbert/fluxon_sandbox/fluxon-mhd"
 SHELL_RC="~/.zshrc"
 
 
