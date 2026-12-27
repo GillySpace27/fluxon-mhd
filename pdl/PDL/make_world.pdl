@@ -52,8 +52,8 @@ sub make_world {
   push(@lines,$opt) and undef $opt unless UNIVERSAL::isa($opt,'HASH');
   ##push it back onto @lines if it isn't a hash
 
-  my $precision = $opt->{precision} // 6;
-  barf "precision must be a positive integer (you gave $precision)" unless $precision>=1 && $precision==int($precision);
+  my $precision = $opt->{precision} // 8;
+  print "precision must be a positive integer (you gave $precision)" unless $precision>=1 && $precision==int($precision);
 
   my $phot=$opt->{photosphere};
   my $phot2=$opt->{photosphere2};

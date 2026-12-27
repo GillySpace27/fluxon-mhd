@@ -108,7 +108,7 @@ static long w_c_springboard(FLUXON *fl, int lab, int link, int depth) {
 	return 0;
       }
 
-      fprintf(stderr,"world_check WARNING: fluxon %4ld: verts %4ld (%s) & %4ld (%s) are at the same location - deleted %4ld...\n",fl->label, v->label, (v->prev ? "mid" : "beg"), v->next->label, (v->next->next ? "mid" : "end"), (v->next->next ? v->next->label : v->label));
+      fprintf(stderr,"world_check WARNING: fluxon %4ld: verts %4ld (%s) & %4ld (%s) are %3e apart - deleted %4ld...\n",fl->label, v->label, (v->prev ? "mid" : "beg"), v->next->label, (v->next->next ? "mid" : "end"), sqrt(cart2_3d(v->x, v->next->x) / (norm2_3d(v->x)+norm2_3d(v->next->x))), (v->next->next ? v->next->label : v->label));
       delete_vertex( v->next->next ? v->next : v );
       if(world_check_code == 0)
 	world_check_code = 1;
@@ -977,16 +977,16 @@ NUM fluxon_update_mag(FLUXON *fl, char global, void ((**f_funcs)())) {
 	HULL_VERTEX *hv2 = &(vertices[ (ii+1 == v->neighbors.n) ? 0 : (ii+1) ]);
 	NUM a = norm_2d(hv->bisector);
 	NUM b;
-	
+
 	if(hv->open)
 	  b = 1000*a;
-	else { 
+	else {
 	  b = cart_2d(hv->p,hv->bisector);
 	  if(b>1000*a)
 	    b = 1000*a;
 	}
 	area += a*b/2;
-	
+
 	if(hv2->open)
 	  b = 1000*a;
 	else {
@@ -998,9 +998,9 @@ NUM fluxon_update_mag(FLUXON *fl, char global, void ((**f_funcs)())) {
       }
       v->A = area;
     }
-  
-    
-    if(fl->fc0->world->verbosity >= 3) 
+
+
+    if(fl->fc0->world->verbosity >= 3)
       printf("---forces:\n");
 
     {
@@ -1021,7 +1021,7 @@ NUM fluxon_update_mag(FLUXON *fl, char global, void ((**f_funcs)())) {
   }
 
   fl->end->A = 0;
-  
+
   if(verbosity >= 3) printf("\n");
 
 
