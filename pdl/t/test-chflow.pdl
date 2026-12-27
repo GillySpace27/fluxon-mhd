@@ -1,0 +1,227 @@
+push(@PDLLIB,"+/Users/clowder/Documents/research/fluxon-mhd/pdl/PDL");
+use PDL::AutoLoader;
+# use strict;
+use warnings;
+use PDL;
+use PDL::Transform;
+use PDL::NiceSlice;
+use PDL::Options;
+use PDL::ImageND;
+use Flux;
+use asdf;
+
+use PDL::IO::Misc;
+
+# Simple radial test world
+sub ch_test {
+    @open=();
+    my $world =();
+
+    my $xform = !t_spherical() x t_scale([3.14159/180,3.14159/180,1]);
+
+    # Create some open field lines
+    for my $p(-1..1){
+        next unless($p);
+    for (my $i=55; $i<90; $i=$i+10){
+    for (my $j=0; $j<360; $j=$j+10){
+        #my $n = floor(pdl(rand(3)+1));
+        $n = 1;
+        my $open = pdl($j, $i, 0)->(:,*11)->copy;
+        $open->((2)) .= 2*(xvals(11)+0.5);
+    
+        #my $line = ($open+pdl(rand(2)-1,rand(2)-1,0))->apply($xform);
+        my $line = ($open)->apply($xform);
+        if ($p<0){
+            $line->((2)) *= -1;
+            #$line = $line->(:,-1:0:-1);
+        }
+        push(@open,$line->copy);
+    
+    }
+    }
+    }
+
+    # Make some equatorial field
+    for (my $j=0; $j<360; $j=$j+10){
+        my $closed = pdl($j, 50, 1)->(:,*10)->copy;
+        $closed->((1)) .= zeros(10)->xlinvals(50,-50);
+        $closed->((2)) .= sqrt(cos($closed->((1))*3.14159/180) / cos(50*3.14159/180));
+        # $closed = $closed->apply($xform);
+        push(@open, $closed->copy);
+    }
+
+    $world = make_world_sphere(@open, {rmax=>20.0});
+    #$world = make_world(@open, {rmax=>5.0});
+    $world = str2world($world);
+    return $world;
+}
+
+sub wind_save {
+    my($fn, @fluxons) = @_;
+
+    my @vrmax = ();
+    my @vrend = ();
+    my @rmax  = ();
+    my @thbgn = ();
+    my @thend = ();
+    my @phbgn = ();
+    my @phend = ();
+    my @fids = ();
+
+    for $fid(0..scalar(@fluxons)-1){
+        ($farr, $fr, $bth, $bph) = gen_fluxon_flow(@fluxons[$fid]);
+        if (defined($farr) == 1){
+            push(@vrmax, $farr(1,:)->max);
+            push(@vrend, $farr(1,-1));
+            push(@rmax, $farr(0,:)->max);
+            push(@thbgn, squeeze($bth(0,0)));
+            push(@thend, squeeze($bth(0,1)));
+            push(@phbgn, squeeze($bph(0,0)));
+            push(@phend, squeeze($bph(0,1)));
+            push(@fids, @fluxons[$fid]->{label});
+        }
+    }
+    wcols pdl(@vrmax), squeeze(pdl(@vrend)), pdl(@thbgn), pdl(@thend), pdl(@phbgn), pdl(@phend), pdl(@rmax), pdl(@fids), $fn;
+}
+
+# Create the world
+#$world = read_world('global_500_fluxons_step03000.flux');
+$world = ch_test();
+
+# Be verbose... or not.
+$world->verbosity(0);
+
+# Set open boundaries
+#$world->{auto_open} = 1;
+#$world->{fc_ob}->{locale_radius} = 1.0;
+#$world->{fc_oe}->{locale_radius} = 7.0;
+
+# Performing an initial global recalculation of neighbors
+$world->update_neighbors(1);
+
+# Update forces, this will also calculate areas, etc
+$world->update_force(0);
+
+# Turn off concurrency for now
+$world->{concurrency} = 1;
+
+# Loop through a few relaxation steps, saving along the way
+$nrlp = 4;          # Number of 100-step relaxations to loop
+$strlx = 0;      # Starting step count
+
+for ($stlp=0; $stlp<$nrlp; $stlp++){
+    $strlx += 100;
+    simple_relaxer($world, 0, 100, {disp_n=>0, movie_n=>0});
+    #$world->write_world("chtest-rlx${strlx}.flux");
+    #@fluxons = $world->fluxons;
+    wind_save("chtest-rlx${strlx}.dat", @fluxons);
+}
+
+# Fix proximity and curvature?
+$world->fix_proximity(1);
+$world->fix_curvature(0.25, 0.05);
+
+# Loop through a few relaxation steps, saving along the way
+$nrlp = 20;          # Number of 100-step relaxations to loop
+$strlx = 900;      # Starting step count
+
+for ($stlp=0; $stlp<$nrlp; $stlp++){
+    $strlx += 100;
+    simple_relaxer($world, 0, 100, {disp_n=>0, movie_n=>0});
+    $world->write_world("chtest-rlx${strlx}.flux");
+    #@fluxons = $world->fluxons;
+    #wind_save("chtest-rlx${strlx}.dat", @fluxons);
+}
+
+# One last relax
+#simple_relaxer($world, 0, 100, {disp_n=>0, movie_n=>0});
+
+# Save the final results
+#$strlx += 100;
+#$world->write_world("chtest-rlx${strlx}.flux");
+#@fluxons = $world->fluxons;
+#wind_save("chtest-rlx${strlx}.dat", @fluxons);
+
+############
+
+# Gather a list of fluxons
+@fluxons = $world->fluxons;
+
+# Set up a toggle for plotting
+$doplot = 1
+
+# Set up a window for plotting and a counter
+if ($doplot){$win = gpwin("wxt",(font=>",16"),{size=>8});}
+$pc = 0
+
+# Loop through these fluxons
+for $fid(0..scalar(@fluxons)-1){
+
+    # Calculate the wind speed along this fluxon
+    ($farr, $fr, $bth, $bph) = gen_fluxon_flow(@fluxons[$fid]);
+
+    # Generate arrays of wind extrema
+    if ($pc == 0) {
+    @vrmax = ();
+    @vrend = ();
+    @rmax  = ();
+    @thbgn = ();
+    @thend = ();
+    @phbgn = ();
+    @phend = ();
+    }
+
+    # Plot if the profile exists
+    if (defined($farr) == 1){
+        # Append these fluxon wind values
+        push(@vrmax, $farr(1,:)->max);
+        push(@vrend, $farr(1,-1));
+        push(@rmax, $farr(0,:)->max);
+        push(@thbgn, squeeze($bth(0,0)));
+        push(@thend, squeeze($bth(0,1)));
+        push(@phbgn, squeeze($bph(0,0)));
+        push(@phend, squeeze($bph(0,1)));
+    # Spit out some diagnostics for negative(?!) wind profiles
+    if ($farr->min() < 0){
+        printf("Negative wind profile calculated in fluxon %d (fid: %d) \n", @fluxons[$fid]->{label}, $fid);
+    }
+    # Plot wind speed along this fluxon
+    if ($doplot){
+    if ($pc == 0){
+        $win->plot({ylabel=>'Wind speed (km/s)', xlabel=>'Radius (R_{sun})'}, squeeze($farr(0,:)), squeeze($farr(1,:)));
+        $pc += 1
+    } else {
+        $win->replot({ylabel=>'Wind speed (km/s)', xlabel=>'Radius (R_{sun})'}, squeeze($farr(0,:)), squeeze($farr(1,:)));
+        $pc += 1
+    }
+    }
+    }
+}
+
+# Some plotting options
+$win->options(yrange=>[0,300])
+$win->replot()
+
+# Set up a window for plotting of boundary values
+$win2 = gpwin("wxt",(font=>",16"),{size=>8});
+$win2->plot({with=>'circles'}, pdl(@phend), pdl(@thend));
+
+# Output this data to disk
+wcols pdl(@vrmax), squeeze(pdl(@vrend)), pdl(@thbgn), pdl(@thend), pdl(@phbgn), pdl(@phend), pdl(@rmax), 'rad-test-rlx500.dat';
+
+# Output some of this data to disk as an HDF5 file
+#$outfile = new PDL::IO::HDF5("outerwind.hdf");
+
+#$outmwind = $outfile->dataset('fluxonwindmax');
+#$outewind = $outfile->dataset('fluxonwindend');
+#$outthbgn = $outfile->dataset('thbgn');
+#$outthend = $outfile->dataset('thend');
+#$outphbgn = $outfile->dataset('phbgn');
+#$outphend = $outfile->dataset('phend');
+
+#$outmwind->set(pdl(@vrmax));
+#$outewind->set(pdl(@vrend));
+#$outthbgn->set(pdl(@thbgn));
+#$outthend->set(pdl(@thend));
+#$outphbgn->set(pdl(@phbgn));
+#$outphend->set(pdl(@phend));
