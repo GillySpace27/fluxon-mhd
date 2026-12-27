@@ -29,7 +29,7 @@ much better conserved than with fluxon_placement_fs.
 
 fluxon_placement_hilbert uses the auxiliary routine hilbert(), in hilbert.pdl,
 and also generates an Inline PP subroutine to do the heavy lifting of the 
-error diffusion. 
+error diffusion.
 
 =cut
 
